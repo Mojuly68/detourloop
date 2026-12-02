@@ -19,6 +19,14 @@ export const config = {
   env,
 };
 
+/** Public pages (Support, Privacy, Terms). Static pages on studio-vektor.com; source in detour/site/. */
+const SITE = (process.env.EXPO_PUBLIC_SITE_URL?.trim() || 'https://studio-vektor.com/detourloop').replace(/\/$/, '');
+export const links = {
+  support: `${SITE}/`,
+  privacy: `${SITE}/privacy.html`,
+  terms: `${SITE}/terms.html`,
+};
+
 /** Cloud mode = Supabase configured. Otherwise the app runs in clearly labelled demo mode (data on this device only). */
 export const isCloud = Boolean(config.supabaseUrl && config.supabaseAnonKey);
 

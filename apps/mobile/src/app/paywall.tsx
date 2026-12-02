@@ -8,7 +8,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStore } from '@/state/store';
 import { DEFAULT_PLANS, PLUS_FEATURES, loadPlans, purchase, purchasesConfigured, restorePurchases, storePackages, usePlan, type PlanInfo, type StorePackage } from '@/services/subscriptions';
-import { config } from '@/services/config';
+import { links } from '@/services/config';
 import { color, radius, space } from '@/theme/tokens';
 import { Button, Icon, IconButton, Press, T } from '@/components/ui/primitives';
 import { Photo, useWiki } from '@/components/ui/media';
@@ -95,8 +95,8 @@ export default function Paywall() {
               Plus renews automatically at the price shown until you cancel. Payment is charged to your {Platform.OS === 'ios' ? 'Apple ID' : 'Google Play'} account at confirmation. It renews unless cancelled at least 24 hours before the end of the period. Manage or cancel any time in your {Platform.OS === 'ios' ? 'App Store' : 'Google Play'} account settings.
             </T>
             <View style={{ flexDirection: 'row', justifyContent: 'center', gap: space.lg }}>
-              <Press onPress={() => Linking.openURL('https://www.apple.com/legal/internet-services/itunes/dev/stdeula/')} accessibilityRole="link"><T v="micro" c={color.sand}>Terms of Use</T></Press>
-              {config.webUrl ? <Press onPress={() => Linking.openURL(`${config.webUrl}/privacy`)} accessibilityRole="link"><T v="micro" c={color.sand}>Privacy Policy</T></Press> : null}
+              <Press onPress={() => Linking.openURL(links.terms)} accessibilityRole="link"><T v="micro" c={color.sand}>Terms of Use</T></Press>
+              <Press onPress={() => Linking.openURL(links.privacy)} accessibilityRole="link"><T v="micro" c={color.sand}>Privacy Policy</T></Press>
             </View>
           </>
         ) : null}

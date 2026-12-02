@@ -1,0 +1,18 @@
+/* DetourLoop support pages: same look as the app (white, navy, teal, Roboto).
+   No web fonts on purpose: these pages load nothing from third parties. Roboto is used where the device has it. */
+:root { color-scheme: light; --ink: #14232C; --soft: #4F5E66; --line: rgba(15, 30, 40, 0.12); --tile: #F4F6F7; --teal: #1E7C82; --navy: #183C50; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #FFFFFF; color: var(--ink); font: 16px/1.6 Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; -webkit-text-size-adjust: 100%; }
+main { max-width: 720px; margin: 0 auto; padding: max(env(safe-area-inset-top), 28px) 22px 64px; }
+.brand { display: inline-flex; align-items: center; gap: 10px; color: var(--navy); font-weight: 700; text-decoration: none; font-size: 18px; }
+.brand img { border-radius: 9px; }
+h1 { font-size: 34px; line-height: 1.15; margin: 28px 0 6px; letter-spacing: -0.01em; color: var(--navy); }
+h2 { font-size: 21px; margin: 34px 0 6px; color: var(--navy); }
+h3 { font-size: 17px; margin: 22px 0 2px; }
+p, li { color: #2B3A42; }
+.lead { font-size: 18px; color: var(--soft); }
+.muted { color: #6B787F; font-size: 14px; }
+.box { border: 1px solid var(--line); background: var(--tile); border-radius: 14px; padding: 4px 18px; margin-top: 20px; }
+a { color: var(--teal); text-underline-offset: 2px; }
+ul { padding-left: 20px; }
+li { margin: 4px 0; }

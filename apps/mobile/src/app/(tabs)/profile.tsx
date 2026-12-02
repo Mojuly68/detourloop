@@ -11,7 +11,7 @@ import { useStore } from '@/state/store';
 import { PERSONALITIES, personalityOf } from '@/services/personalization';
 import { detourChoices, fmtDetour, getUnits } from '@/services/units';
 import { permissionStatus } from '@/services/location';
-import { isCloud, providers } from '@/services/config';
+import { isCloud, links, providers } from '@/services/config';
 import { usePlan } from '@/services/subscriptions';
 import { appleAvailable } from '@/services/apple';
 import { BUDGETS, INTERESTS, STYLES, TRANSPORT } from '@/content/options';
@@ -154,6 +154,9 @@ export default function ProfileScreen() {
           <Row icon="location-outline" label="Location" value={locPerm === 'granted' ? 'While using' : locPerm === 'denied' ? 'Off' : 'Not asked'} onPress={Platform.OS !== 'web' ? () => Linking.openSettings() : undefined} />
           <Row icon="images-outline" label="Photos" value={mediaPerm === 'granted' ? 'Allowed' : mediaPerm === 'limited' ? 'Selected' : mediaPerm === 'denied' ? 'Off' : 'Not asked'} onPress={Platform.OS !== 'web' ? () => Linking.openSettings() : undefined} />
           <Row icon="download-outline" label="Export my data" onPress={exportData} />
+          <Row icon="document-text-outline" label="Privacy policy" onPress={() => Linking.openURL(links.privacy)} />
+          <Row icon="reader-outline" label="Terms of use" onPress={() => Linking.openURL(links.terms)} />
+          <Row icon="help-circle-outline" label="Help and contact" onPress={() => Linking.openURL(links.support)} />
         </Group>
 
         <Group>
