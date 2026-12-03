@@ -5,9 +5,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Modal, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, { Easing, FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withTiming, cancelAnimation } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Image } from 'expo-image';
 import type { Media, Stop, Trip } from '@/data/types';
-import { imageSource } from '@/services/http';
+import { Photo } from '@/components/ui/media';
 import { roundDistance, unitLabel } from '@/services/units';
 import { color, space } from '@/theme/tokens';
 import { IconButton, T } from '@/components/ui/primitives';
@@ -77,7 +76,8 @@ export function ReplayPlayer({ visible, onClose, trip, media, template, aspect, 
           <Animated.View key={i} entering={FadeIn.duration(500)} exiting={FadeOut.duration(400)} style={StyleSheet.absoluteFill}>
             {s.kind === 'photo' && s.uri ? (
               <Animated.View style={[StyleSheet.absoluteFill, kb]}>
-                <Image source={imageSource(s.uri)} style={StyleSheet.absoluteFill} contentFit="cover" />
+                {/* Photo checks Wikimedia licences (stop photos) and passes the user's own photos through. */}
+                <Photo uri={s.uri} style={StyleSheet.absoluteFill} />
               </Animated.View>
             ) : null}
             {s.kind === 'photo' ? <LinearGradient colors={['transparent', 'rgba(0,0,0,0.7)']} style={[StyleSheet.absoluteFill, { top: '45%' }]} /> : null}

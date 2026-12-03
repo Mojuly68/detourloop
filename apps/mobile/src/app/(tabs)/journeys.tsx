@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStore } from '@/state/store';
 import { color, font, radius, space } from '@/theme/tokens';
 import { Button, EmptyState, Icon, IconButton, Press, T, useToast } from '@/components/ui/primitives';
-import { Photo } from '@/components/ui/media';
+import { CreditsLink, CreditsScope, Photo } from '@/components/ui/media';
 import { TripCard } from '@/components/ui/TripCard';
 import { confirm } from '@/components/ui/confirm';
 import { categoryByKey } from '@/services/places';
@@ -33,6 +33,7 @@ export default function Journeys() {
   const count = (k: Tab) => (k === 'saved' ? saved.length : trips.filter((t) => (k === 'upcoming' ? t.status === 'planned' : k === 'active' ? t.status === 'active' : t.status === 'completed')).length);
 
   return (
+    <CreditsScope>
     <View style={{ flex: 1, backgroundColor: color.paper }}>
       <ScrollView contentContainerStyle={{ paddingTop: insets.top + space.xl, paddingBottom: 40, gap: space.lg }} stickyHeaderIndices={[1]}>
         <View style={{ paddingHorizontal: space.xl, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
@@ -106,8 +107,10 @@ export default function Journeys() {
             ))}
           </View>
         )}
+        <CreditsLink style={{ marginHorizontal: space.xl }} />
       </ScrollView>
       {toast.node}
     </View>
+    </CreditsScope>
   );
 }

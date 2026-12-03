@@ -21,7 +21,7 @@ import { Button, Chip, EmptyState, ErrorState, Icon, IconButton, Pill, Press, So
 import { DiscoveryCard } from '@/components/ui/DiscoveryCard';
 import { PlaceSearch } from '@/components/ui/PlaceSearch';
 import { Sheet } from '@/components/ui/Sheet';
-import { Photo } from '@/components/ui/media';
+import { CreditsLink, CreditsScope, Photo } from '@/components/ui/media';
 import { confirm } from '@/components/ui/confirm';
 import MapView from '@/components/map/MapView';
 import { tripMarkers } from '@/components/map/markers';
@@ -160,6 +160,7 @@ export default function Explore() {
   const mapH = Math.round(height * (active ? 0.48 : 0.6));
 
   return (
+    <CreditsScope>
     <View style={{ flex: 1, backgroundColor: color.paper }}>
       <MapView style={active ? { height: mapH } : { flex: 1 }} route={active?.route?.coords} routeStyle={active?.route?.source === 'straight-line' ? 'dashed' : 'solid'} markers={markers}
         fitKey={`${active?.id ?? 'none'}:${active?.stops.length ?? 0}:${here ? 'h' : ''}`} center={here ? [here.lng, here.lat] : active ? [active.origin.lng, active.origin.lat] : undefined} zoom={here && !active ? 11 : 6} />
@@ -263,6 +264,7 @@ export default function Explore() {
             {trips.some((t) => t.status === 'planned') ? <Button v="ghost" label="Start a planned trip" onPress={() => router.push('/journeys')} /> : null}
           </>
         )}
+        <CreditsLink />
       </ScrollView>
 
       {/* Nearby detours */}
@@ -323,6 +325,7 @@ export default function Explore() {
       </Sheet>
       {toast.node}
     </View>
+    </CreditsScope>
   );
 }
 

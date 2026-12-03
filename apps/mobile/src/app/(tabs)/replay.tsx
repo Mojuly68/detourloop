@@ -10,7 +10,7 @@ import type { Replay } from '@/data/types';
 import { useStore } from '@/state/store';
 import { color, radius, space } from '@/theme/tokens';
 import { Button, EmptyState, Pill, Press, T } from '@/components/ui/primitives';
-import { Photo } from '@/components/ui/media';
+import { CreditsLink, CreditsScope, Photo } from '@/components/ui/media';
 import { tripDateLabel } from '@/components/ui/TripCard';
 
 export default function ReplayTab() {
@@ -25,6 +25,7 @@ export default function ReplayTab() {
   }, [done.length]); // eslint-disable-line
 
   return (
+    <CreditsScope>
     <ScrollView style={{ flex: 1, backgroundColor: color.paper }} contentContainerStyle={{ paddingTop: insets.top + space.xl, paddingBottom: 40, gap: space.xl }}>
       <View style={{ paddingHorizontal: space.xl, gap: 6 }}>
         <T v="kicker" c={color.teal}>TravelReplay</T>
@@ -57,6 +58,8 @@ export default function ReplayTab() {
           })}
         </View>
       )}
+      <CreditsLink style={{ marginHorizontal: space.xl }} />
     </ScrollView>
+    </CreditsScope>
   );
 }

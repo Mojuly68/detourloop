@@ -15,7 +15,7 @@ import { sizedThumb, type WikiSummary } from '@/services/photos';
 import { fmtKm } from '@/services/geo';
 import { color, radius, shadow, space } from '@/theme/tokens';
 import { Button, ErrorState, IconButton, IconTile, Pill, Press, SectionHeader, Skeleton, T, useToast } from '@/components/ui/primitives';
-import { Photo, WikiCard, useWiki } from '@/components/ui/media';
+import { CreditsLink, CreditsScope, Photo, WikiCard, useWiki } from '@/components/ui/media';
 import { PlaceSearch } from '@/components/ui/PlaceSearch';
 import { Sheet } from '@/components/ui/Sheet';
 import { ModeBanner } from '@/components/ui/ModeBanner';
@@ -67,6 +67,7 @@ export default function Discover() {
   const upcoming = trips.filter((t) => t.status !== 'completed').slice(0, 5);
 
   return (
+    <CreditsScope>
     <View style={{ flex: 1, backgroundColor: color.paper }}>
       <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
         {/* HERO */}
@@ -202,7 +203,7 @@ export default function Discover() {
         </Section>
 
         <View style={{ paddingHorizontal: space.xl, marginTop: space.xxl }}>
-          <T v="micro" c={color.gray}>Photos and descriptions: Wikipedia and Wikimedia Commons (CC BY-SA). Places: © OpenStreetMap contributors. Weather: Open-Meteo.</T>
+          <CreditsLink />
         </View>
         </View>
       </Animated.ScrollView>
@@ -211,7 +212,7 @@ export default function Discover() {
       <Sheet visible={!!sheet} onClose={() => setSheet(null)} label={sheet?.title}>
         {sheet ? (
           <>
-            <Photo uri={sizedThumb(sheet.thumb, 1000) ?? sheet.image} label={sheet.title} style={{ height: 220, borderRadius: radius.md }} />
+            <Photo uri={sizedThumb(sheet.thumb, 1000) ?? sheet.image} label={sheet.title} style={{ height: 220, borderRadius: radius.md }} info />
             <T v="h1">{sheet.title}</T>
             {sheet.extract ? <T v="body" c={color.inkSoft}>{sheet.extract}</T> : null}
             <Pill icon="book-outline" label="From Wikipedia" />
@@ -231,6 +232,7 @@ export default function Discover() {
       </Sheet>
       {toast.node}
     </View>
+    </CreditsScope>
   );
 }
 

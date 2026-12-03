@@ -19,7 +19,7 @@ import { callFunction } from '@/services/supabase';
 import { categoryByKey } from '@/services/places';
 import { color, font, radius, shadow, space } from '@/theme/tokens';
 import { Button, Chip, EmptyState, Icon, IconButton, Loading, Pill, Press, SectionHeader, SourceTag, T, useToast } from '@/components/ui/primitives';
-import { Photo } from '@/components/ui/media';
+import { CreditsLink, CreditsScope, Photo } from '@/components/ui/media';
 import { Sheet } from '@/components/ui/Sheet';
 import { confirm, notify } from '@/components/ui/confirm';
 import MapView from '@/components/map/MapView';
@@ -178,6 +178,7 @@ export default function ReplayScreen() {
   if (!replay) {
     const cover = photos[0]?.uri ?? trip.coverImage ?? visited.find((s) => s.imageUrl)?.imageUrl;
     return (
+      <CreditsScope>
       <View style={{ flex: 1, backgroundColor: color.oceanDeep }}>
         <Animated.View entering={FadeIn.duration(1200)} style={StyleSheet.absoluteFill}><Photo uri={cover} label={trip.title} style={StyleSheet.absoluteFill} /></Animated.View>
         <LinearGradient colors={['rgba(12,24,32,0.3)', 'rgba(12,24,32,0.95)']} style={StyleSheet.absoluteFill} />
@@ -192,10 +193,12 @@ export default function ReplayScreen() {
           <Animated.View entering={FadeInUp.delay(800)} style={{ gap: space.sm }}>
             <Button v="sand" icon="film" label="Create My Replay" loading={creating} onPress={create} />
             <Button v="light" icon="images-outline" label={photos.length ? 'Add more photos first' : 'Add photos first'} onPress={addMedia} />
+            <CreditsLink tone="light" style={{ alignSelf: 'center' }} />
           </Animated.View>
         </View>
         {toast.node}
       </View>
+      </CreditsScope>
     );
   }
 
@@ -205,6 +208,7 @@ export default function ReplayScreen() {
   const shareText = `${replay.title}\n\n${replay.narrative}${replay.shareUrl ? `\n\n${replay.shareUrl}` : ''}`;
 
   return (
+    <CreditsScope>
     <View style={{ flex: 1, backgroundColor: color.paper }}>
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 60 }}>
         {/* Cover */}
@@ -289,7 +293,7 @@ export default function ReplayScreen() {
                 const when = m?.capturedAt ?? (trip.startDate ? trip.startDate + 'T12:00:00' : undefined);
                 return (
                   <Animated.View key={s.id} entering={FadeInDown.delay(i * 80)} style={[{ width: w * 0.7, borderRadius: radius.lg, backgroundColor: color.cream, overflow: 'hidden' }, shadow.card]}>
-                    <Photo uri={m?.uri ?? s.imageUrl} label={s.name} style={{ height: 240 }} />
+                    <Photo uri={m?.uri ?? s.imageUrl} label={s.name} style={{ height: 240 }} info />
                     <View style={{ padding: space.lg, gap: 4 }}>
                       <T v="kicker" c={color.teal}>{String(i + 1).padStart(2, '0')} · {s.category ? categoryByKey[s.category]?.label ?? s.category : 'Stop'}</T>
                       <T v="h2" numberOfLines={2}>{s.name}</T>
@@ -388,6 +392,7 @@ export default function ReplayScreen() {
             <Pill tone="warn" icon="information-circle-outline" label="Demo mode: share links need the cloud backend" />
           ) : null}
           <Button v="secondary" icon="chatbubble-ellipses-outline" label="Share as text" onPress={() => Share.share({ message: shareText }).catch(() => {})} />
+          <CreditsLink />
         </View>
       </ScrollView>
 
@@ -402,6 +407,7 @@ export default function ReplayScreen() {
       <ReplayPlayer visible={preview} onClose={() => setPreview(false)} trip={trip} media={media.filter((m) => replay.selectedMediaIds.includes(m.id))} template={template} aspect={aspect} title={replay.title} />
       {toast.node}
     </View>
+    </CreditsScope>
   );
 }
 

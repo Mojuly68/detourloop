@@ -11,7 +11,7 @@ import { DEFAULT_PLANS, PLUS_FEATURES, loadPlans, purchase, purchasesConfigured,
 import { links } from '@/services/config';
 import { color, radius, space } from '@/theme/tokens';
 import { Button, Icon, IconButton, Press, T } from '@/components/ui/primitives';
-import { Photo, useWiki } from '@/components/ui/media';
+import { CreditsLink, CreditsScope, Photo, useWiki } from '@/components/ui/media';
 import { notify } from '@/components/ui/confirm';
 import { sizedThumb } from '@/services/photos';
 
@@ -55,6 +55,7 @@ export default function Paywall() {
   }
 
   return (
+    <CreditsScope>
     <View style={{ flex: 1, backgroundColor: color.oceanDeep }}>
       <Photo uri={bg ? sizedThumb(bg.thumb, 960) : undefined} style={[StyleSheet.absoluteFill, { opacity: 0.55 }]} />
       <LinearGradient colors={['rgba(12,24,32,0.4)', 'rgba(12,24,32,0.97)']} locations={[0, 0.55]} style={StyleSheet.absoluteFill} />
@@ -103,8 +104,10 @@ export default function Paywall() {
         <T v="micro" c="rgba(248,247,243,0.6)" style={{ textAlign: 'center' }}>
           Free stays free: trip planning, basic discovery, maps, the photo timeline and sharing. Your trips, photos and Replays are always yours to view and export, on any plan.
         </T>
+        <CreditsLink tone="light" style={{ alignSelf: 'center' }} />
       </ScrollView>
     </View>
+    </CreditsScope>
   );
 }
 

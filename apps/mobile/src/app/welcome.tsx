@@ -16,7 +16,7 @@ import { HERO_WIKI } from '@/content/editorial';
 import { INTERESTS, STYLES } from '@/content/options';
 import { color, radius, space } from '@/theme/tokens';
 import { Button, Chip, Icon, Press, T } from '@/components/ui/primitives';
-import { Photo, useWiki } from '@/components/ui/media';
+import { CreditsLink, CreditsScope, Photo, useWiki } from '@/components/ui/media';
 import { ModeBanner } from '@/components/ui/ModeBanner';
 import { sizedThumb } from '@/services/photos';
 
@@ -70,6 +70,7 @@ export default function Welcome() {
 
   if (step === 0) {
     return (
+      <CreditsScope>
       <View style={{ flex: 1, backgroundColor: color.oceanDeep }}>
         <Animated.View entering={FadeIn.duration(900)} style={StyleSheet.absoluteFill}>
           <Photo uri={img} label={HERO_WIKI} style={{ flex: 1 }} />
@@ -94,11 +95,12 @@ export default function Welcome() {
                   style={{ height: 48, opacity: busy ? 0.6 : 1 }} onPress={busy ? () => {} : signInWithApple} />
               ) : null}
               {err ? <T v="small" c={color.white} accessibilityRole="text">{err}</T> : null}
+              <CreditsLink tone="light" style={{ alignSelf: 'center' }} />
             </Animated.View>
-            
           </View>
         </View>
       </View>
+      </CreditsScope>
     );
   }
 

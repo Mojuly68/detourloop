@@ -15,7 +15,7 @@ import { fmtDetour } from '@/services/units';
 import { color, radius, shadow, space } from '@/theme/tokens';
 import { Button, Chip, EmptyState, ErrorState, Icon, IconButton, Pill, Press, Skeleton, SourceTag, T, useToast } from '@/components/ui/primitives';
 import { DiscoveryCard } from '@/components/ui/DiscoveryCard';
-import { Photo } from '@/components/ui/media';
+import { CreditsLink, CreditsScope, Photo } from '@/components/ui/media';
 import MapView from '@/components/map/MapView';
 import { tripMarkers } from '@/components/map/markers';
 import { tripDateLabel } from '@/components/ui/TripCard';
@@ -87,6 +87,7 @@ export default function TripScreen() {
   const mapH = Math.round(Math.min(height * 0.42, 380));
 
   return (
+    <CreditsScope>
     <View style={{ flex: 1, backgroundColor: color.paper }}>
       <MapView
         style={{ height: mapH + insets.top }}
@@ -193,6 +194,7 @@ export default function TripScreen() {
               onDiscover={() => setTab('discover')}
             />
           )}
+          <CreditsLink style={{ marginHorizontal: space.xl }} />
         </ScrollView>
       </View>
 
@@ -207,6 +209,7 @@ export default function TripScreen() {
       </View>
       {toast.node}
     </View>
+    </CreditsScope>
   );
 }
 

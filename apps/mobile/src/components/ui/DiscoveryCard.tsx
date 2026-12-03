@@ -22,7 +22,7 @@ export function DiscoveryCard({
     <Animated.View entering={FadeInDown.delay(Math.min(index, 8) * 60).springify().damping(18)} layout={LinearTransition.springify().damping(20)}
       style={[{ backgroundColor: color.card, borderRadius: radius.lg, padding: 10 }, shadow.card]}>
       <Press onPress={() => setOpen((o) => !o)} scaleTo={0.99} accessibilityLabel={`${d.name}, ${d.categoryLabel}. ${open ? 'Collapse' : 'Expand'} details`} accessibilityState={{ expanded: open }}>
-        <Photo uri={d.imageUrl} label={d.name} icon={cat?.icon} style={{ height: compact ? 130 : open ? 220 : 170, borderRadius: radius.md }} />
+        <Photo uri={d.imageUrl} label={d.name} icon={cat?.icon} style={{ height: compact ? 130 : open ? 220 : 170, borderRadius: radius.md }} info={open} />
         <View style={{ position: 'absolute', top: 12, left: 12, flexDirection: 'row', gap: 6 }}>
           <Pill tone="glass" icon={cat?.icon} label={d.categoryLabel} />
         </View>
@@ -43,6 +43,11 @@ export function DiscoveryCard({
           {open ? (
             <View style={{ gap: space.sm }}>
               {d.summary ? <T v="small" c={color.inkSoft}>{d.summary}</T> : <T v="small" c={color.inkSoft}>No description is available for this place yet.</T>}
+              {d.summary && d.summarySource === 'wikipedia' && d.wikiUrl ? (
+                <Press onPress={() => Linking.openURL(d.wikiUrl!)} accessibilityRole="link" accessibilityLabel="Description from Wikipedia, CC BY-SA. Opens the article." style={{ alignSelf: 'flex-start' }}>
+                  <T v="micro" c={color.gray} style={{ textDecorationLine: 'underline' }}>From Wikipedia</T>
+                </Press>
+              ) : null}
               <T v="micro" c={color.inkSoft}>
                 {d.openingHours ? `Opening hours (OpenStreetMap, unverified): ${d.openingHours}` : 'Opening hours: unknown'}
                 {'  ·  '}Rating: not available
