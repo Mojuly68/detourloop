@@ -25,7 +25,8 @@ export interface PhotoCredit {
 export type CreditStatus =
   | { kind: 'own' }                       // not a Wikimedia image: the user's own photo or a bundled, licensed asset
   | { kind: 'ok'; credit: PhotoCredit }   // free licence: may be shown, with this credit
-  | { kind: 'blocked' };                  // non-free, unknown licence, or not checkable: don't show
+  | { kind: 'free' }                      // hosted on Commons (free by Commons policy): shown; credit details not available
+  | { kind: 'blocked' };                  // non-free or a licence the app can't honour: don't show
 
 const isWikimedia = (url: string) => /^https?:\/\/([a-z0-9-]+\.)*(wikimedia|wikipedia)\.org\//i.test(url);
 
@@ -34,20 +35,24 @@ const isWikimedia = (url: string) => /^https?:\/\/([a-z0-9-]+\.)*(wikimedia|wiki
  * (those are usually non-free), or null if the URL isn't a recognisable Wikimedia file.
  */
 export function commonsFileOf(url: string): string | 'local' | null {
-  try {
-    const u = new URL(url);
-    if (/(^|\.)commons\.wikimedia\.org$/i.test(u.hostname)) {
-      const m = u.pathname.match(/\/wiki\/Special:FilePath\/(.+)$/) ?? u.pathname.match(/\/wiki\/File:(.+)$/);
-      return m ? decodeURIComponent(m[1]).replace(/_/g, ' ') : null;
-    }
-    if (/^(upload|thumb)\.wikimedia\.org$/i.test(u.hostname)) {
-      const p = u.pathname.split('/').filter(Boolean); // wikipedia, commons|en|…, [thumb], a, ab, File.jpg, [960px-File.jpg]
-      if (p[0] !== 'wikipedia') return null;
-      if (p[1] !== 'commons') return 'local';
-      const name = p[2] === 'thumb' ? p[5] : p[4];
-      return name ? decodeURIComponent(name).replace(/_/g, ' ') : null;
-    }
-  } catch {}
+  // Plain string parsing on purpose: React Native's URL support varies, and a parse failure here
+  // must never hide a photo. Query strings (Wikipedia now adds ?utm_source=…) are ignored.
+  const m = url.match(/^https?:\/\/([^/?#]+)(\/[^?#]*)/i);
+  if (!m) return null;
+  const host = m[1].toLowerCase();
+  const path = m[2];
+  const dec = (s: string) => { try { return decodeURIComponent(s).replace(/_/g, ' '); } catch { return s.replace(/_/g, ' '); } };
+  if (/(^|\.)commons\.wikimedia\.org$/.test(host)) {
+    const f = path.match(/\/wiki\/Special:FilePath\/(.+)$/) ?? path.match(/\/wiki\/File:(.+)$/);
+    return f ? dec(f[1]) : null;
+  }
+  if (/^(upload|thumb)\.wikimedia\.org$/.test(host)) {
+    const p = path.split('/').filter(Boolean); // wikipedia, commons|en|…, [thumb], a, ab, File.jpg, [960px-File.jpg]
+    if (p[0] !== 'wikipedia') return null;
+    if (p[1] !== 'commons') return 'local';
+    const name = p[2] === 'thumb' ? p[5] : p[4];
+    return name ? dec(name) : null;
+  }
   return null;
 }
 
@@ -62,10 +67,12 @@ const strip = (html?: string) =>
 const prettyTitle = (file: string) => file.replace(/^File:/, '').replace(/\.[a-z0-9]{2,5}$/i, '').replace(/_/g, ' ');
 
 function toStatus(file: string, meta: Record<string, { value?: unknown }> | undefined): CreditStatus {
-  if (!meta) return { kind: 'blocked' };
+  // Commons only accepts free files, so a missing answer means "show it, no details", never "hide it".
+  if (!meta) return { kind: 'free' };
   const license = strip(String(meta.LicenseShortName?.value ?? '')) ?? '';
   const nonFree = String(meta.NonFree?.value ?? '').toLowerCase() === 'true';
-  if (nonFree || !ALLOWED.test(license)) return { kind: 'blocked' };
+  if (nonFree || (license && !ALLOWED.test(license))) return { kind: 'blocked' };
+  if (!license) return { kind: 'free' };
   const author = strip(String(meta.Artist?.value ?? ''))?.slice(0, 140) || undefined;
   const title = `File:${file}`;
   return {
@@ -111,7 +118,7 @@ async function flush() {
       const asked = `File:${f}`;
       const title = normalized.find((n) => n.from === asked)?.to ?? asked;
       const page = pages.find((p) => p.title === title);
-      const status = ok ? toStatus(f, page?.imageinfo?.[0]?.extmetadata) : { kind: 'blocked' as const };
+      const status: CreditStatus = ok ? toStatus(f, page?.imageinfo?.[0]?.extmetadata) : { kind: 'free' };
       if (ok) done.set(f, status); // network errors aren't cached, so the next screen tries again
       for (const resolve of waiting.get(f) ?? []) resolve(status);
       waiting.delete(f);
@@ -123,7 +130,8 @@ async function flush() {
 export function creditFor(url?: string | null): Promise<CreditStatus> {
   if (!url || !isWikimedia(url)) return Promise.resolve({ kind: 'own' });
   const file = commonsFileOf(url);
-  if (!file || file === 'local') return Promise.resolve({ kind: 'blocked' });
+  if (file === 'local') return Promise.resolve({ kind: 'blocked' }); // hosted on one Wikipedia only: usually non-free
+  if (!file) return Promise.resolve({ kind: 'free' });              // a Wikimedia link we can't name: show, no credit
   const hit = done.get(file);
   if (hit) return Promise.resolve(hit);
   return new Promise((resolve) => {
@@ -132,12 +140,16 @@ export function creditFor(url?: string | null): Promise<CreditStatus> {
   });
 }
 
-/** Synchronous answer when already known (avoids a flash for photos seen before). */
-export function knownCredit(url?: string | null): CreditStatus | undefined {
+/**
+ * Synchronous answer, so photos never wait on the network: Commons files show at once ('free'),
+ * and their credit (or, rarely, a block) arrives from creditFor().
+ */
+export function knownCredit(url?: string | null): CreditStatus {
   if (!url || !isWikimedia(url)) return { kind: 'own' };
   const file = commonsFileOf(url);
-  if (!file || file === 'local') return { kind: 'blocked' };
-  return done.get(file);
+  if (file === 'local') return { kind: 'blocked' };
+  if (!file) return { kind: 'free' };
+  return done.get(file) ?? { kind: 'free' };
 }
 
 /** Sources credited on every screen's Credits sheet, next to the photos. */

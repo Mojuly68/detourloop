@@ -75,7 +75,8 @@ function usePhotoCredit(uri?: string | null): CreditStatus | undefined {
     let live = true;
     const known = knownCredit(uri);
     setStatus(known);
-    if (!known) creditFor(uri).then((s) => live && setStatus(s));
+    // Commons photos show at once ('free'); the credit (or a rare block) is filled in when the lookup returns.
+    if (known.kind === 'free') creditFor(uri).then((s) => live && setStatus(s));
     return () => { live = false; };
   }, [uri]);
   useEffect(() => {
