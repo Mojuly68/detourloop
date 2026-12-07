@@ -12,7 +12,7 @@ import { PERSONALITIES, personalityOf } from '@/services/personalization';
 import { detourChoices, fmtDetour, getUnits } from '@/services/units';
 import { permissionStatus } from '@/services/location';
 import { isCloud, links, providers } from '@/services/config';
-import { usePlan } from '@/services/subscriptions';
+import { PLUS_ON_SALE, usePlan } from '@/services/subscriptions';
 import { appleAvailable } from '@/services/apple';
 import { BUDGETS, INTERESTS, STYLES, TRANSPORT } from '@/content/options';
 import { color, radius, space } from '@/theme/tokens';
@@ -127,7 +127,7 @@ export default function ProfileScreen() {
 
         <Group>
           <Row icon={persona.icon} label="Personality" value={persona.title.replace('The ', '')} onPress={() => setPick('personality')} />
-          <Row icon="diamond-outline" label="Plan" value={plan === 'free' ? 'Free' : plan === 'annual' ? 'Plus · Annual' : 'Plus'} onPress={() => router.push('/paywall')} />
+          {PLUS_ON_SALE ? <Row icon="diamond-outline" label="Plan" value={plan === 'free' ? 'Free' : plan === 'annual' ? 'Plus · Annual' : 'Plus'} onPress={() => router.push('/paywall')} /> : null}
         </Group>
 
         <Group title="Travel preferences">

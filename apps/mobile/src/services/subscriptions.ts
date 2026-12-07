@@ -37,7 +37,8 @@ export function usePlan(p: Profile | null): Plan {
 
 /** Call once a profile exists. Cloud mode passes the account id so purchases follow the account. */
 export async function initPurchases(accountId?: string) {
-  if (!rcAvailable) return;
+  // Nothing is for sale while Plus is off, so the app doesn't contact RevenueCat at all.
+  if (!rcAvailable || !PLUS_ON_SALE) return;
   await rcInit(accountId, setStorePlan);
   setStorePlan(await rcPlan());
 }
@@ -64,13 +65,17 @@ export async function loadPlans(): Promise<PlanInfo[]> {
   }
 }
 
+/**
+ * Is DetourLoop Plus offered? Off since 7 Dec 2026: the app is free for everyone to grow usage, and
+ * Plus's AI and video perks aren't live yet. While off, every feature is unlocked, no screen links to
+ * the paywall and the Plan row is hidden. Turn on (EXPO_PUBLIC_PLUS_ON_SALE=1) only when Plus sells
+ * features that really work, and put the store subscriptions back on sale first.
+ */
+export const PLUS_ON_SALE = process.env.EXPO_PUBLIC_PLUS_ON_SALE === '1';
+
+/** Shown on the paywall. List only perks that exist in the build that ships. */
 export const PLUS_FEATURES = [
-  'Advanced AI discoveries and personalised picks',
-  'More active trips',
-  'Advanced TravelReplay with animated journey maps',
-  'AI travel stories',
-  'Premium video templates and high-quality exports',
-  'More media storage',
+  'Premium Replay video templates',
 ];
 
 export type Feature = 'ai_story' | 'premium_templates' | 'hq_export' | 'many_trips';
@@ -78,6 +83,7 @@ export type Feature = 'ai_story' | 'premium_templates' | 'hq_export' | 'many_tri
 /** Entitlement check. Never gates access to the user's own data — only extra capabilities. */
 export function hasEntitlement(p: Profile | null, f: Feature) {
   void f; // every listed feature is a Plus feature today; per-feature rules can branch here
+  if (!PLUS_ON_SALE) return true; // free for everyone
   const plan = effectivePlan(p);
   return plan === 'plus' || plan === 'annual';
 }
