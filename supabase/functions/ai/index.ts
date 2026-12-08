@@ -121,7 +121,8 @@ Deno.serve(async (req) => {
   const task = body.task ?? "";
   if (!SCHEMAS[task]) return json({ error: "unknown_task" }, 400);
   const input = JSON.stringify(body.input ?? {});
-  if (input.length > 60_000) return json({ error: "input_too_large" }, 413);
+  // Cost guards: the app sends well under 12 KB; anything bigger is a bug or abuse. Replies are capped too.
+  if (input.length > 20_000) return json({ error: "input_too_large" }, 413);
 
   const res = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
@@ -129,6 +130,7 @@ Deno.serve(async (req) => {
     body: JSON.stringify({
       model: OPENAI_MODEL,
       temperature: 0.6,
+      max_completion_tokens: 1200,
       messages: [
         { role: "system", content: SYSTEM[task] },
         { role: "user", content: input },
