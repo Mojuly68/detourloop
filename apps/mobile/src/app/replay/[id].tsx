@@ -14,7 +14,7 @@ import { distanceToLineKm, fmtKm, fmtMin } from '@/services/geo';
 import { roundDistance, unitLabel } from '@/services/units';
 import { pickAndAdd } from '@/services/media';
 import { hasEntitlement, usePlan } from '@/services/subscriptions';
-import { isCloud } from '@/services/config';
+import { config, isCloud } from '@/services/config';
 import { callFunction } from '@/services/supabase';
 import { categoryByKey } from '@/services/places';
 import { color, font, radius, shadow, space } from '@/theme/tokens';
@@ -25,6 +25,9 @@ import { confirm, notify } from '@/components/ui/confirm';
 import MapView from '@/components/map/MapView';
 import type { MapMarker } from '@/components/map/runtime';
 import { ReplayPlayer, TEMPLATES, type Aspect, type Template } from '@/components/replay/ReplayPlayer';
+
+/** Rendering a video file needs the render worker (see docs/DEPLOYMENT.md). Off until it exists. */
+const RENDER_AVAILABLE = process.env.EXPO_PUBLIC_RENDER_ON === '1';
 
 export default function ReplayScreen() {
   const { id, fresh } = useLocalSearchParams<{ id: string; fresh?: string }>();
@@ -344,7 +347,7 @@ export default function ReplayScreen() {
         {/* Video */}
         <View style={{ marginTop: space.xxl, marginHorizontal: space.xl, padding: space.xl, borderRadius: radius.lg, backgroundColor: color.oceanDeep, gap: space.lg }}>
           <T v="kicker" c={color.sand}>Cinematic recap</T>
-          <T v="h2" c={color.white}>Turn it into a film</T>
+          <T v="h2" c={color.white}>Play it as a film</T>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
             {TEMPLATES.map((t) => <Chip key={t.key} tone="dark" label={t.plus && !hasEntitlement(profile, 'premium_templates') ? `${t.label} · Plus` : t.label} selected={template === t.key} onPress={() => setTemplate(t.key)} />)}
           </ScrollView>
@@ -353,8 +356,9 @@ export default function ReplayScreen() {
             {(['16:9', '9:16', '1:1'] as Aspect[]).map((a) => <Chip key={a} tone="dark" icon={a === '16:9' ? 'tablet-landscape-outline' : a === '9:16' ? 'phone-portrait-outline' : 'square-outline'} label={a} selected={aspect === a} onPress={() => setAspect(a)} />)}
           </View>
           <Button v="sand" icon="play" label="Play preview" onPress={() => setPreview(true)} />
-          <Button v="light" icon="cloud-upload-outline" label="Render video file" onPress={requestRender} />
-          {render ? (
+          {/* Saving a video file needs a render server that is not built yet; offer it only when one is switched on. */}
+          {RENDER_AVAILABLE ? <Button v="light" icon="cloud-upload-outline" label="Render video file" onPress={requestRender} /> : null}
+          {RENDER_AVAILABLE && render ? (
             <Animated.View entering={FadeIn} style={{ backgroundColor: 'rgba(248,247,243,0.1)', borderRadius: radius.md, padding: space.md, gap: 4 }}>
               <T v="label" c={color.sand}>{render.status === 'queued' ? 'Rendering queued' : render.status === 'failed' ? 'Render failed' : 'Rendering not available'}</T>
               <T v="small" c="rgba(248,247,243,0.85)">{render.note}</T>
@@ -365,6 +369,8 @@ export default function ReplayScreen() {
         {/* Share */}
         <View style={{ marginTop: space.xxl, paddingHorizontal: space.xl, gap: space.md }}>
           <T v="kicker" c={color.teal}>Share</T>
+          {/* Public link sharing needs the DetourLoop web app (EXPO_PUBLIC_WEB_URL). Until that is deployed, only "Share as text" is offered. */}
+          {config.webUrl ? (<>
           <T v="h2">Who can see this story?</T>
           <View style={{ flexDirection: 'row', backgroundColor: color.cream, borderRadius: radius.pill, padding: 4 }}>
             {(['private', 'unlisted', 'public'] as const).map((v) => (
@@ -391,6 +397,7 @@ export default function ReplayScreen() {
           ) : !isCloud ? (
             <Pill tone="warn" icon="information-circle-outline" label="Demo mode: share links need the cloud backend" />
           ) : null}
+          </>) : <T v="h2">Share this story</T>}
           <Button v="secondary" icon="chatbubble-ellipses-outline" label="Share as text" onPress={() => Share.share({ message: shareText }).catch(() => {})} />
           <CreditsLink />
         </View>
