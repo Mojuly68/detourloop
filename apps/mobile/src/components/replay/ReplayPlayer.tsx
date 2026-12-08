@@ -96,7 +96,7 @@ export function ReplayPlayer({ visible, onClose, trip, media, template, aspect, 
           <IconButton icon={playing ? 'pause' : 'play'} label={playing ? 'Pause' : 'Play'} tone="glass" onPress={() => { if (i === slides.length - 1) setI(0); setPlaying((p) => !p || i === slides.length - 1); }} />
           <IconButton icon="play-skip-forward" label="Next" tone="glass" onPress={() => setI((k) => Math.min(slides.length - 1, k + 1))} />
         </View>
-        <T v="micro" c="rgba(248,247,243,0.6)" style={{ textAlign: 'center', paddingHorizontal: space.xl }}>Live preview on this device · {aspect} · no music (add your own when exporting)</T>
+        <T v="micro" c="rgba(248,247,243,0.6)" style={{ textAlign: 'center', paddingHorizontal: space.xl }}>Live preview · {aspect} · no music. To save it as a video, use your phone's screen recorder.</T>
       </View>
     </Modal>
   );

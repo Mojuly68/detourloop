@@ -356,6 +356,7 @@ export default function ReplayScreen() {
             {(['16:9', '9:16', '1:1'] as Aspect[]).map((a) => <Chip key={a} tone="dark" icon={a === '16:9' ? 'tablet-landscape-outline' : a === '9:16' ? 'phone-portrait-outline' : 'square-outline'} label={a} selected={aspect === a} onPress={() => setAspect(a)} />)}
           </View>
           <Button v="sand" icon="play" label="Play preview" onPress={() => setPreview(true)} />
+          {!RENDER_AVAILABLE ? <T v="micro" c="rgba(248,247,243,0.7)">Want to keep it? Screen-record the preview with your phone's recorder, then share the clip.</T> : null}
           {/* Saving a video file needs a render server that is not built yet; offer it only when one is switched on. */}
           {RENDER_AVAILABLE ? <Button v="light" icon="cloud-upload-outline" label="Render video file" onPress={requestRender} /> : null}
           {RENDER_AVAILABLE && render ? (
