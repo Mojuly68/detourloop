@@ -25,7 +25,11 @@ export function TripCard({ trip, width, height, onPress }: { trip: Trip; width: 
   const stops = trip.stops.filter((s) => s.status !== 'skipped').length;
   // The trip's own photo first (cover or a stop's); a trip with neither shows the Wikipedia photo of where it goes or starts.
   const own = trip.coverImage ?? trip.stops.find((s) => s.imageUrl)?.imageUrl;
-  const place = useWiki(own ? undefined : (trip.destination?.name ?? trip.origin.name)?.split(',')[0]);
+  // "Richmond, California" is its own article; "Richmond" alone is a disambiguation page with no photo.
+  const placeName = own ? undefined : (trip.destination?.name ?? trip.origin.name)?.trim();
+  const full = useWiki(placeName);
+  const short = useWiki(placeName && full === null ? placeName.split(',')[0] : undefined);
+  const place = full?.thumb ? full : short;
   return (
     <Press onPress={onPress} accessibilityLabel={`${trip.title}, ${st.label}, ${stops} stops`} style={{ width, height, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: color.ocean }}>
       <Photo uri={own ?? place?.thumb} label={trip.destination?.name ?? trip.title} icon="map-outline" style={StyleSheet.absoluteFill} />

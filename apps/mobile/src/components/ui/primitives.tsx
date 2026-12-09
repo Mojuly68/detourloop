@@ -84,7 +84,7 @@ export function Button({ label, onPress, v = 'primary', icon, loading, disabled,
           <Icon name={icon!} size={17} color={v === 'primary' ? color.sand : c.fg} />
         </View>
       ) : icon ? <Icon name={icon} size={small ? 16 : 19} color={c.fg} /> : null}
-      <T v="label" c={c.fg} numberOfLines={1} style={[{ fontSize: small ? 13 : 14.5 }, chip ? { flex: 1, textAlign: 'center', marginRight: 14 } : null]}>{label}</T>
+      <T v="label" c={c.fg} numberOfLines={1} style={[{ fontSize: small ? 13 : 14.5 }, chip ? { flex: 1, textAlign: 'center', marginRight: 8 } : null]} maxFontSizeMultiplier={1.15}>{label}</T>
     </Press>
   );
 }

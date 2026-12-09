@@ -85,8 +85,8 @@ export default function Discover() {
             <Image source={require('../../../assets/icon.png')} style={{ width: 36, height: 36, borderRadius: 9 }} accessibilityLabel="DetourLoop" />
           </View>
           <View style={{ position: 'absolute', left: space.xl, right: space.xl, bottom: 40, flexDirection: 'row', gap: space.sm }}>
-            <Button label="Plan a trip" icon="sparkles" onPress={() => router.push('/plan')} style={{ flex: 1 }} />
-            <Button label="Nearby" icon="locate" v="light" onPress={() => router.push({ pathname: '/explore', params: { nearby: '1' } })} style={{ flex: 1 }} />
+            <Button label="Plan a trip" icon="sparkles" onPress={() => router.push('/plan')} style={{ flex: 2.2 }} />
+            <Button label="Nearby" icon="locate" v="light" onPress={() => router.push({ pathname: '/explore', params: { nearby: '1' } })} style={{ flex: 1, paddingRight: 4 }} />
           </View>
         </View>
 

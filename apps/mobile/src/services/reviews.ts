@@ -10,7 +10,11 @@
 // Never on first launch, never after an error, never from a button labelled "Rate": that button opens the store page.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Linking, Platform } from 'react-native';
-import * as StoreReview from 'expo-store-review';
+
+/** The native module is loaded only when needed, inside try/catch: if it is missing or broken in a build, the app still starts. */
+function storeReview(): typeof import('expo-store-review') | null {
+  try { return require('expo-store-review'); } catch { return null; }
+}
 
 const KEY = 'detour.reviewPrompt.v1';
 const DAY = 86400000;
@@ -48,7 +52,8 @@ export async function noteStopAdded() {
     (!s.lastAsked || Date.now() - s.lastAsked >= 90 * DAY);
   if (ready) {
     try {
-      if (await StoreReview.hasAction() && await StoreReview.isAvailableAsync()) {
+      const StoreReview = storeReview();
+      if (StoreReview && await StoreReview.hasAction() && await StoreReview.isAvailableAsync()) {
         // Small delay so the prompt does not cover the stop the person just added.
         setTimeout(() => { StoreReview.requestReview().catch(() => {}); }, 1500);
         s.lastAsked = Date.now();
