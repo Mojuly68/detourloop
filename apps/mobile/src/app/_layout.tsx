@@ -9,6 +9,7 @@ import { Roboto_300Light, Roboto_300Light_Italic, Roboto_400Regular, Roboto_500M
 import { StoreProvider, useStore } from '@/state/store';
 import { initPurchases } from '@/services/subscriptions';
 import { isCloud } from '@/services/config';
+import { noteAppOpened } from '@/services/reviews';
 import { color } from '@/theme/tokens';
 import { Loading } from '@/components/ui/primitives';
 
@@ -44,6 +45,7 @@ export default function RootLayout() {
 function PurchasesBridge() {
   const { profile } = useStore();
   const id = profile?.id;
+  useEffect(() => { noteAppOpened(); }, []);
   useEffect(() => { if (id) initPurchases(isCloud ? id : undefined).catch(() => {}); }, [id]);
   return null;
 }

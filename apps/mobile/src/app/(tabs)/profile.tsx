@@ -14,6 +14,7 @@ import { permissionStatus } from '@/services/location';
 import { isCloud, links, providers } from '@/services/config';
 import { PLUS_ON_SALE, usePlan } from '@/services/subscriptions';
 import { appleAvailable } from '@/services/apple';
+import { openStoreReviewPage } from '@/services/reviews';
 import { BUDGETS, INTERESTS, STYLES, TRANSPORT } from '@/content/options';
 import { color, radius, space } from '@/theme/tokens';
 import { Button, Chip, Field, Icon, Press, T, useToast } from '@/components/ui/primitives';
@@ -157,6 +158,7 @@ export default function ProfileScreen() {
           <Row icon="document-text-outline" label="Privacy policy" onPress={() => Linking.openURL(links.privacy)} />
           <Row icon="reader-outline" label="Terms of use" onPress={() => Linking.openURL(links.terms)} />
           <Row icon="help-circle-outline" label="Help and contact" onPress={() => Linking.openURL(links.support)} />
+          {Platform.OS !== 'web' ? <Row icon="star-outline" label="Rate DetourLoop" onPress={() => openStoreReviewPage().catch(() => {})} /> : null}
         </Group>
 
         <Group>

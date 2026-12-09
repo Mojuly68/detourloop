@@ -6,7 +6,7 @@ import type { Trip } from '@/data/types';
 import { roundDistance, unitLabel } from '@/services/units';
 import { color, radius, space } from '@/theme/tokens';
 import { Pill, Press, T } from './primitives';
-import { Photo } from './media';
+import { Photo, useWiki } from './media';
 
 const STATUS: Record<Trip['status'], { label: string; icon: string }> = {
   planned: { label: 'Upcoming', icon: 'calendar-outline' },
@@ -23,9 +23,12 @@ export function tripDateLabel(t: Trip) {
 export function TripCard({ trip, width, height, onPress }: { trip: Trip; width: number | `${number}%`; height: number; onPress: () => void }) {
   const st = STATUS[trip.status];
   const stops = trip.stops.filter((s) => s.status !== 'skipped').length;
+  // The trip's own photo first (cover or a stop's); a trip with neither shows the Wikipedia photo of where it goes or starts.
+  const own = trip.coverImage ?? trip.stops.find((s) => s.imageUrl)?.imageUrl;
+  const place = useWiki(own ? undefined : (trip.destination?.name ?? trip.origin.name)?.split(',')[0]);
   return (
     <Press onPress={onPress} accessibilityLabel={`${trip.title}, ${st.label}, ${stops} stops`} style={{ width, height, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: color.ocean }}>
-      <Photo uri={trip.coverImage ?? trip.stops.find((s) => s.imageUrl)?.imageUrl} label={trip.destination?.name ?? trip.title} icon="map-outline" style={StyleSheet.absoluteFill} />
+      <Photo uri={own ?? place?.thumb} label={trip.destination?.name ?? trip.title} icon="map-outline" style={StyleSheet.absoluteFill} />
       <LinearGradient colors={['rgba(12,24,32,0.1)', 'rgba(12,24,32,0.85)']} style={StyleSheet.absoluteFill} />
       <View style={{ position: 'absolute', top: space.md, left: space.md }}>
         <Pill tone={trip.status === 'active' ? 'sand' : 'glass'} icon={st.icon} label={st.label} />

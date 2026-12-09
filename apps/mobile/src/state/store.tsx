@@ -5,6 +5,7 @@ import type { Discovery, Profile, SavedPlace, Stop, Trip } from '@/data/types';
 import { supabase } from '@/services/supabase';
 import { learn } from '@/services/personalization';
 import { setUnits } from '@/services/units';
+import { noteStopAdded } from '@/services/reviews';
 import { bestInsertIndex, getRoute, tripWaypoints } from '@/services/routing';
 
 interface Store {
@@ -88,6 +89,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const next = await reroute({ ...trip, stops, coverImage: trip.coverImage ?? d.imageUrl });
       await saveTrip(next);
       if (profile) await setProfile({ ...profile, affinity: learn(profile, d.category, 'add') });
+      noteStopAdded().catch(() => {}); // a positive moment: may ask for a store rating (rules in services/reviews.ts)
       return next;
     },
     async removeStop(trip, stopId) {
