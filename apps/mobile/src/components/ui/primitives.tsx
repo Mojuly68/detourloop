@@ -74,7 +74,7 @@ export function Button({ label, onPress, v = 'primary', icon, loading, disabled,
         { minHeight: small ? 38 : touch, paddingHorizontal: small ? space.lg : space.xl, borderRadius: radius.pill, backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: space.sm, opacity: disabled ? 0.45 : 1 },
         c.border ? { borderWidth: 1, borderColor: c.border } : null,
         v === 'primary' && !small ? shadow.soft : null,
-        chip ? { paddingLeft: 6, justifyContent: 'flex-start' } : null,
+        chip ? { paddingLeft: 6, paddingRight: space.sm, justifyContent: 'flex-start' } : null, // trim the right padding too, or the label has no room
         style,
       ]}
     >
