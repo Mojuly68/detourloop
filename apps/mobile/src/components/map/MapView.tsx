@@ -47,7 +47,7 @@ window.__update=function(p){window.__map.update(p)};
         key={attempt}
         ref={ref}
         originWhitelist={['*']}
-        source={{ html }}
+        source={{ html, baseUrl: 'https://studio-vektor.com/detourloop/' }}
         style={{ flex: 1, backgroundColor: 'transparent' }}
         onMessage={(e: any) => {
           try {

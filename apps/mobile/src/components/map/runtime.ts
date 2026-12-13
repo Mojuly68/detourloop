@@ -214,7 +214,8 @@ export const RUNTIME = String.raw`
     });
     var errs = 0, lastErr = '';
     map.on('error', function(e){
-      lastErr = String((e && e.error && e.error.message) || 'unknown map error').slice(0, 140);
+      var u = e && e.error && e.error.url ? ' ' + String(e.error.url).replace(/^https?:\/\//, '').slice(0, 60) : '';
+      lastErr = (String((e && e.error && e.error.message) || 'unknown map error') + u).slice(0, 160);
       if (errs++ < 3) emit({ type:'maperror', msg: lastErr });
     });
 
