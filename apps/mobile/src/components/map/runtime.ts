@@ -69,6 +69,7 @@ export const RUNTIME = String.raw`
       layers: [{ id:'base', type:'raster', source:'base' }]
     } : 'https://tiles.openfreemap.org/styles/positron';
 
+    if (maplibregl.supported && !maplibregl.supported({ failIfMajorPerformanceCaveat: false })) { emit({ type:'maperror', msg:'WebGL is not available in this web view' }); }
     var map = new maplibregl.Map({
       container: el, style: style, center: props.center || [-120.5, 36.6], zoom: props.zoom || 5,
       attributionControl: { compact: true }, interactive: props.interactive !== false, pitchWithRotate: false, dragRotate: false
@@ -195,6 +196,12 @@ export const RUNTIME = String.raw`
       emit({ type:'ready' });
     });
     map.on('click', function(){ emit({ type:'mapclick' }); });
+    // Some web views skip the first paint: ask for a resize + repaint a few times after load, and say when the map is really drawn.
+    function kick(){ try { map.resize(); map.triggerRepaint(); } catch(e) {} }
+    map.on('load', function(){ kick(); setTimeout(kick, 400); setTimeout(kick, 1500); setTimeout(kick, 4000); });
+    map.once('idle', function(){ emit({ type:'idle' }); });
+    var errs = 0;
+    map.on('error', function(e){ if (errs++ < 3) emit({ type:'maperror', msg: String((e && e.error && e.error.message) || 'unknown map error').slice(0, 140) }); });
 
     return {
       update: function(next){
