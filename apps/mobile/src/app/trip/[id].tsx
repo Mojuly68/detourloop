@@ -1,7 +1,8 @@
 // Trip planner — the DetourLoop discovery engine: real route, real places along it, an itinerary
 // that re-routes when stops change.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ScrollView, View, useWindowDimensions } from 'react-native';
+import { Linking, ScrollView, View, useWindowDimensions } from 'react-native';
+import { AFFILIATE_NOTE, bookingLinks, bookingPlace } from '@/services/affiliates';
 import { confirm } from '@/components/ui/confirm';
 import { router, useLocalSearchParams } from 'expo-router';
 import Animated, { FadeIn, FadeInUp, LinearTransition } from 'react-native-reanimated';
@@ -194,6 +195,7 @@ export default function TripScreen() {
               onDiscover={() => setTab('discover')}
             />
           )}
+          <BookingCard trip={trip} />
           <CreditsLink style={{ marginHorizontal: space.xl }} />
         </ScrollView>
       </View>
@@ -210,6 +212,35 @@ export default function TripScreen() {
       {toast.node}
     </View>
     </CreditsScope>
+  );
+}
+
+/** Labelled booking links for the trip's area. Affiliate links carry a disclosure; they never alter the suggestions above. */
+function BookingCard({ trip }: { trip: Trip }) {
+  const items = bookingLinks(trip);
+  if (!items.length) return null;
+  const anyAffiliate = items.some((i) => i.affiliate);
+  return (
+    <View style={{ marginHorizontal: space.xl, marginTop: space.xl, padding: space.lg, borderRadius: radius.lg, backgroundColor: color.ocean, gap: space.md }}>
+      <View>
+        <T v="kicker" c={color.sand}>Planning to stay or book?</T>
+        <T v="h3" c={color.white}>Around {bookingPlace(trip)}</T>
+      </View>
+      <View style={{ gap: space.sm }}>
+        {items.map((i) => (
+          <Press key={i.kind} onPress={() => Linking.openURL(i.url)} accessibilityRole="link" accessibilityLabel={`${i.label} on ${i.partner}${i.affiliate ? ', affiliate link' : ''}`}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingHorizontal: 14, borderRadius: 26, backgroundColor: color.white }}>
+            <Icon name={i.kind === 'stays' ? 'bed-outline' : 'ticket-outline'} size={22} color={color.ocean} />
+            <View style={{ flex: 1 }}>
+              <T v="label" c={color.ocean}>{i.label}</T>
+              <T v="micro" c={color.inkSoft}>{i.partner}{i.affiliate ? ' · affiliate link' : ''}</T>
+            </View>
+            <Icon name="open-outline" size={18} color={color.ocean} />
+          </Press>
+        ))}
+      </View>
+      {anyAffiliate ? <T v="micro" c={color.sand}>{AFFILIATE_NOTE}</T> : null}
+    </View>
   );
 }
 

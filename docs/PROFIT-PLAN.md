@@ -12,8 +12,10 @@ Written 12 Dec 2026. The app is free for everyone today (`PLUS_ON_SALE` is off).
 
 ## Phase 1: Affiliate links (earn with no paywall)
 - [ ] Sign up for partner programs: hotels (Booking.com or similar), tours (GetYourGuide, Viator, Tiqets), car rental.
-- [ ] Add "Stay", "Tours here" and "Rent a car" buttons on stops and trips, linked to the partner with real results only.
-- [ ] Label them "Affiliate link: we may earn a commission" and update Privacy, Terms and the store listings.
+- [x] Trip page has a "Planning to stay or book?" card: stays (Booking.com) and tours (GetYourGuide or Viator), searched for the trip's place and dates. Built 13 Dec, not yet phone-tested. Ids come from `EXPO_PUBLIC_AFF_*` (see `.env.example`); with none set the links are plain and unlabelled.
+- [ ] Still to add: "Rent a car", and the same buttons on single stops.
+- [x] Links and the card carry an "affiliate link" label plus a disclosure line when an id is set.
+- [ ] Update Privacy, Terms and the store listings to mention affiliate links, before turning any id on.
 - [ ] Track clicks so we can see which placements earn.
 
 ## Phase 2: AI features (these justify a paid plan)
