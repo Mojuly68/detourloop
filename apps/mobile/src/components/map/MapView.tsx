@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { Press, T } from '@/components/ui/primitives';
 import { WebView as RNWebView } from 'react-native-webview';
+import { fetch as expoFetch } from 'expo/fetch';
 const WebView = RNWebView as any;
 import { config } from '@/services/config';
 import { MAPLIBRE_CSS, MAPLIBRE_JS, RUNTIME, type MapProps } from './runtime';
@@ -48,19 +49,24 @@ window.__update=function(p){window.__map.update(p)};
     const reply = (b64: string, err?: string) =>
       ref.current?.injectJavaScript(`window.__dlFetchDone&&window.__dlFetchDone(${Number(id)},${JSON.stringify(b64)},${err ? JSON.stringify(err) : 'null'});true;`);
     if (typeof url !== 'string' || !url.startsWith('https://tiles.openfreemap.org/')) { reply('', 'refused'); return; }
-    try {
-      const r = await fetch(url);
-      if (!r.ok) { reply('', `HTTP ${r.status}`); return; }
-      const blob = await r.blob();
-      const b64 = await new Promise<string>((res, rej) => {
-        const fr = new FileReader();
-        fr.onload = () => res(String(fr.result).split(',')[1] ?? '');
-        fr.onerror = () => rej(new Error('could not read the tile'));
-        fr.readAsDataURL(blob);
-      });
-      reply(b64);
-    } catch (e: any) {
-      reply('', String(e?.message ?? e).slice(0, 60));
+    const toB64 = (buf: ArrayBuffer) => {
+      const bytes = new Uint8Array(buf);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, Array.from(bytes.subarray(i, i + 0x8000)));
+      return btoa(bin);
+    };
+    // Expo's native fetch (URLSession on iOS) first: it reports the real iOS network error. React Native's fetch is the backup.
+    let first = '';
+    for (const [name, f] of [['native', expoFetch as unknown as typeof fetch], ['rn', fetch]] as const) {
+      try {
+        const r = await f(url);
+        if (!r.ok) { reply('', `HTTP ${r.status}`); return; }
+        reply(toB64(await r.arrayBuffer()));
+        return;
+      } catch (e: any) {
+        const m = `${name} ${String(e?.message ?? e).slice(0, 60)}`;
+        if (!first) first = m; else { reply('', `${first}; ${m}`); return; }
+      }
     }
   };
 

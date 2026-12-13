@@ -71,14 +71,15 @@ export const RUNTIME = String.raw`
 
     if (maplibregl.supported && !maplibregl.supported({ failIfMajorPerformanceCaveat: false })) { emit({ type:'maperror', msg:'WebGL is not available in this web view' }); }
 
-    // Tile loading without the map's background worker.
-    // MapLibre fetches vector tiles inside a Web Worker. In the iOS app's web view those worker requests fail
-    // ("Load failed") while requests made by the page itself work (the style loads). So tile URLs get a custom
-    // scheme: MapLibre then hands each tile request back to the page, which fetches it here. If the page cannot
-    // fetch either, the app downloads the tile with the phone's own networking (window.ReactNativeWebView bridge).
+    // Networking for OpenFreeMap (style, tile list, tiles, fonts, sprites), outside the web view where possible.
+    // In the iOS app the web view fetches the style but its later requests fail ("Load failed"). Every OpenFreeMap
+    // URL therefore gets a custom scheme; MapLibre hands those requests (from the page and from its worker) to
+    // loadOfm below. Inside the app it asks the app to download the file with the phone's own networking (the
+    // path that already loads photos and weather) and falls back to the page; on the web it fetches on the page.
     var OFM = 'https://tiles.openfreemap.org/';
-    var viaApp = false;          // switches on after the first failed page fetch, so later tiles skip straight to the app
+    var hasApp = !!(window.ReactNativeWebView && window.ReactNativeWebView.postMessage);
     var pend = {}, seq = 0;
+    function msgOf(e){ return String((e && e.message) || e || 'error').slice(0, 70); }
     window.__dlFetchDone = function(id, b64, err){
       var p = pend[id]; if (!p) return; delete pend[id];
       if (err) { p.rej(new Error(err)); return; }
@@ -89,7 +90,7 @@ export const RUNTIME = String.raw`
       return new Promise(function(res, rej){
         var id = ++seq; pend[id] = { res: res, rej: rej };
         emit({ type:'fetch', id: id, url: url });
-        setTimeout(function(){ if (pend[id]) { delete pend[id]; rej(new Error('app fetch timed out')); } }, 20000);
+        setTimeout(function(){ if (pend[id]) { delete pend[id]; rej(new Error('timed out')); } }, 20000);
       });
     }
     function pageFetch(url, ac){
@@ -101,28 +102,38 @@ export const RUNTIME = String.raw`
         return r.arrayBuffer();
       }, function(e){ clearTimeout(timer); throw e; });
     }
-    function loadTile(params, ac){
+    function what(url){
+      if (/\/styles\//.test(url)) return 'style';
+      if (/\/fonts\//.test(url)) return 'font';
+      if (/\/sprites\//.test(url)) return 'sprite';
+      if (/\.(pbf|png)$/.test(url)) return 'tile';
+      return 'tile list';
+    }
+    function loadOfm(params, ac){
       var url = OFM + params.url.slice('dlofm://'.length);
-      var short = url.replace(OFM, '').slice(-40);
-      var hasApp = !!(window.ReactNativeWebView && window.ReactNativeWebView.postMessage);
-      var p = (viaApp && hasApp) ? appFetch(url) : pageFetch(url, ac).catch(function(e){
-        if (e && e.http) throw e;                       // a real server answer (404 etc.): don't retry elsewhere
-        if (ac && ac.signal && ac.signal.aborted) throw e; // MapLibre cancelled it (map moved)
-        if (!hasApp) throw e;
-        viaApp = true; emit({ type:'maplog', msg:'tiles via app networking' });
-        return appFetch(url);
+      var first = hasApp ? appFetch(url) : pageFetch(url, ac);
+      var p = first.catch(function(e1){
+        if (e1 && e1.http) throw e1;                          // a real server answer (404 etc.)
+        if (ac && ac.signal && ac.signal.aborted) throw e1;   // MapLibre cancelled it (the map moved)
+        if (!hasApp) throw e1;
+        return pageFetch(url, ac).catch(function(e2){ throw new Error('app: ' + msgOf(e1) + '; web view: ' + msgOf(e2)); });
       });
-      return p.then(function(buf){ return { data: buf }; }, function(e){
-        throw new Error('Tile ' + short + ': ' + String((e && e.message) || e).slice(0, 60));
+      return p.then(function(buf){
+        if (params.type === 'json') return { data: JSON.parse(new TextDecoder().decode(buf)) };
+        if (params.type === 'string') return { data: new TextDecoder().decode(buf) };
+        return { data: buf };
+      }, function(e){
+        throw new Error(what(url) + ' ' + url.replace(OFM, '').slice(-36) + ': ' + msgOf(e));
       });
     }
-    if (!token && !window.__dlProto) { maplibregl.addProtocol('dlofm', loadTile); window.__dlProto = true; }
+    if (!token && !window.__dlProto) { maplibregl.addProtocol('dlofm', loadOfm); window.__dlProto = true; }
 
     var map = new maplibregl.Map({
       container: el, style: style, center: props.center || [-120.5, 36.6], zoom: props.zoom || 5,
       attributionControl: { compact: true }, interactive: props.interactive !== false, pitchWithRotate: false, dragRotate: false,
-      transformRequest: function(url, type){
-        if (!token && type === 'Tile' && url.indexOf(OFM) === 0) return { url: 'dlofm://' + url.slice(OFM.length) };
+      // Every OpenFreeMap address (style, tile list, tiles, fonts, sprites) goes through loadOfm.
+      transformRequest: function(url){
+        if (!token && url && url.indexOf(OFM) === 0) return { url: 'dlofm://' + url.slice(OFM.length) };
         return undefined;
       }
     });
@@ -264,30 +275,13 @@ export const RUNTIME = String.raw`
         } catch(e) { emit({ type:'maperror', hard:true, msg:'Check failed: ' + String(e && e.message).slice(0, 100) }); }
       }, 3500);
     });
-    var errs = 0, lastErr = '', probed = false;
-    // Self-test: make the same requests the map makes, straight from the page, and say which one fails.
-    function probe(){
-      if (probed || token) return; probed = true;
-      var out = [];
-      function step(name, url, bin){
-        return fetch(url).then(function(r){ out.push(name + ' ' + r.status); return bin ? r.arrayBuffer().then(function(b){ out[out.length-1] += ' ' + b.byteLength + 'B'; }) : r.json(); })
-          .catch(function(e){ out.push(name + ' FAILED ' + String(e && e.message).slice(0, 30)); return null; });
-      }
-      step('style', 'https://tiles.openfreemap.org/styles/positron').then(function(){
-        return step('tilejson', 'https://tiles.openfreemap.org/planet');
-      }).then(function(tj){
-        var u = tj && tj.tiles && tj.tiles[0] ? tj.tiles[0].replace('{z}','0').replace('{x}','0').replace('{y}','0') : null;
-        return u ? step('tile', u, true) : out.push('tile skipped');
-      }).then(function(){
-        var w = typeof Worker === 'function' ? 'worker yes' : 'worker NO';
-        emit({ type:'maperror', msg: (lastErr || 'Map error') + ' | self-test: ' + out.join(', ') + ' | ' + w + ' | origin ' + String(location.origin).slice(0, 40) });
-      });
-    }
+    // Errors: every OpenFreeMap failure names the file and how each network path failed (see loadOfm).
+    // The card shows the first three, so the earliest (most telling) failure stays visible.
+    var errs = [], lastErr = '';
     map.on('error', function(e){
       var u = e && e.error && e.error.url ? ' ' + String(e.error.url).replace(/^https?:\/\//, '').slice(0, 60) : '';
       lastErr = (String((e && e.error && e.error.message) || 'unknown map error') + u).slice(0, 160);
-      if (errs++ < 3) emit({ type:'maperror', msg: lastErr });
-      setTimeout(probe, 800);
+      if (errs.length < 3 && errs.indexOf(lastErr) < 0) { errs.push(lastErr); emit({ type:'maperror', msg: errs.join(' | ') + (hasApp ? ' [app net]' : '') }); }
     });
 
     return {
