@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { uid } from '@/data/repo';
 import type { Discovery, Trip } from '@/data/types';
 import { useStore } from '@/state/store';
-import { useLocation } from '@/services/location';
+import { permissionStatus, useLocation } from '@/services/location';
 import { discoverNearby, enrich, categoriesForQuestion } from '@/services/places';
 import { DiscoveryService, TravelAssistantService } from '@/services/ai';
 import { getWeather, type Weather } from '@/services/weather';
@@ -59,6 +59,14 @@ export default function Explore() {
     if (!wxAt) return;
     getWeather(wxAt.lat, wxAt.lng).then(setWeather).catch(() => setWeather(null));
   }, [wxAt?.lat, wxAt?.lng]); // eslint-disable-line
+
+  // If the user already allowed location, use it on arrival (no new prompt) so the map centres on them and weather shows.
+  // When permission is not granted yet we wait for an explicit tap (the locate button or Nearby).
+  useEffect(() => {
+    let live = true;
+    permissionStatus().then((s) => { if (live && s === 'granted' && loc.status === 'idle') request(); });
+    return () => { live = false; };
+  }, []); // eslint-disable-line
 
   // "Explore Nearby" from the home screen: ask for location straight away (the user tapped for it).
   useEffect(() => { if (params.nearby === '1' && loc.status === 'idle') request(); }, [params.nearby]); // eslint-disable-line
