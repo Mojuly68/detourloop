@@ -27,10 +27,26 @@ Deno.serve(async (req) => {
   const { data: userData, error: authErr } = await admin.auth.getUser(jwt);
   if (authErr || !userData.user) return json({ error: "unauthorized" }, 401);
 
-  let body: { lat?: number; lng?: number };
+  let body: { lat?: number; lng?: number; date?: string };
   try { body = await req.json(); } catch { return json({ error: "bad_json" }, 400); }
   const lat = Number(body.lat), lng = Number(body.lng);
   if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return json({ error: "bad_coordinates" }, 400);
+
+  // Optional { date: "YYYY-MM-DD" }: the weather that day (TravelReplay effects). Recent days come from the
+  // forecast service's past days, older ones from the historical archive. Past dates only.
+  if (body.date !== undefined) {
+    const date = String(body.date);
+    const t = Date.parse(date + "T00:00:00Z");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(t)) return json({ error: "bad_date" }, 400);
+    const ageDays = (Date.now() - t) / 86400000;
+    if (ageDays < 0 || ageDays > 365 * 80) return json({ error: "date_out_of_range" }, 400);
+    const host = ageDays > 80 ? "customer-archive-api.open-meteo.com/v1/archive" : "customer-api.open-meteo.com/v1/forecast";
+    const dayUrl = `https://${host}?latitude=${lat.toFixed(2)}&longitude=${lng.toFixed(2)}&start_date=${date}&end_date=${date}` +
+      `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=auto&apikey=${encodeURIComponent(KEY)}`;
+    const dres = await fetch(dayUrl);
+    if (!dres.ok) { console.error("open_meteo_day_error", dres.status); return json({ error: "weather_upstream_error" }, 502); }
+    return json(await dres.json(), 200, { "Cache-Control": "private, max-age=86400" });
+  }
 
   // Two decimals (about 1 km) is plenty for current weather and lets Open-Meteo's own caching help.
   const url = `https://customer-api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(2)}&longitude=${lng.toFixed(2)}` +
