@@ -70,9 +70,61 @@ export const RUNTIME = String.raw`
     } : 'https://tiles.openfreemap.org/styles/positron';
 
     if (maplibregl.supported && !maplibregl.supported({ failIfMajorPerformanceCaveat: false })) { emit({ type:'maperror', msg:'WebGL is not available in this web view' }); }
+
+    // Tile loading without the map's background worker.
+    // MapLibre fetches vector tiles inside a Web Worker. In the iOS app's web view those worker requests fail
+    // ("Load failed") while requests made by the page itself work (the style loads). So tile URLs get a custom
+    // scheme: MapLibre then hands each tile request back to the page, which fetches it here. If the page cannot
+    // fetch either, the app downloads the tile with the phone's own networking (window.ReactNativeWebView bridge).
+    var OFM = 'https://tiles.openfreemap.org/';
+    var viaApp = false;          // switches on after the first failed page fetch, so later tiles skip straight to the app
+    var pend = {}, seq = 0;
+    window.__dlFetchDone = function(id, b64, err){
+      var p = pend[id]; if (!p) return; delete pend[id];
+      if (err) { p.rej(new Error(err)); return; }
+      try { var s = atob(b64), a = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); p.res(a.buffer); }
+      catch(e) { p.rej(e); }
+    };
+    function appFetch(url){
+      return new Promise(function(res, rej){
+        var id = ++seq; pend[id] = { res: res, rej: rej };
+        emit({ type:'fetch', id: id, url: url });
+        setTimeout(function(){ if (pend[id]) { delete pend[id]; rej(new Error('app fetch timed out')); } }, 20000);
+      });
+    }
+    function pageFetch(url, ac){
+      var t = new AbortController(), timer = setTimeout(function(){ t.abort(); }, 9000);
+      if (ac && ac.signal) ac.signal.addEventListener('abort', function(){ t.abort(); });
+      return fetch(url, { signal: t.signal }).then(function(r){
+        clearTimeout(timer);
+        if (!r.ok) { var e = new Error('HTTP ' + r.status); e.http = true; throw e; }
+        return r.arrayBuffer();
+      }, function(e){ clearTimeout(timer); throw e; });
+    }
+    function loadTile(params, ac){
+      var url = OFM + params.url.slice('dlofm://'.length);
+      var short = url.replace(OFM, '').slice(-40);
+      var hasApp = !!(window.ReactNativeWebView && window.ReactNativeWebView.postMessage);
+      var p = (viaApp && hasApp) ? appFetch(url) : pageFetch(url, ac).catch(function(e){
+        if (e && e.http) throw e;                       // a real server answer (404 etc.): don't retry elsewhere
+        if (ac && ac.signal && ac.signal.aborted) throw e; // MapLibre cancelled it (map moved)
+        if (!hasApp) throw e;
+        viaApp = true; emit({ type:'maplog', msg:'tiles via app networking' });
+        return appFetch(url);
+      });
+      return p.then(function(buf){ return { data: buf }; }, function(e){
+        throw new Error('Tile ' + short + ': ' + String((e && e.message) || e).slice(0, 60));
+      });
+    }
+    if (!token && !window.__dlProto) { maplibregl.addProtocol('dlofm', loadTile); window.__dlProto = true; }
+
     var map = new maplibregl.Map({
       container: el, style: style, center: props.center || [-120.5, 36.6], zoom: props.zoom || 5,
-      attributionControl: { compact: true }, interactive: props.interactive !== false, pitchWithRotate: false, dragRotate: false
+      attributionControl: { compact: true }, interactive: props.interactive !== false, pitchWithRotate: false, dragRotate: false,
+      transformRequest: function(url, type){
+        if (!token && type === 'Tile' && url.indexOf(OFM) === 0) return { url: 'dlofm://' + url.slice(OFM.length) };
+        return undefined;
+      }
     });
     // Attribution starts collapsed to the (i) icon (MapLibre opens it until the first move); tapping it still shows the credits.
     function collapseAttrib(){ var a = el.querySelector('.maplibregl-ctrl-attrib'); if (a) a.classList.remove('maplibregl-compact-show'); }
@@ -228,7 +280,7 @@ export const RUNTIME = String.raw`
         return u ? step('tile', u, true) : out.push('tile skipped');
       }).then(function(){
         var w = typeof Worker === 'function' ? 'worker yes' : 'worker NO';
-        emit({ type:'maperror', hard:true, msg: (lastErr || 'Map error') + ' | self-test: ' + out.join(', ') + ' | ' + w + ' | origin ' + String(location.origin).slice(0, 40) });
+        emit({ type:'maperror', msg: (lastErr || 'Map error') + ' | self-test: ' + out.join(', ') + ' | ' + w + ' | origin ' + String(location.origin).slice(0, 40) });
       });
     }
     map.on('error', function(e){

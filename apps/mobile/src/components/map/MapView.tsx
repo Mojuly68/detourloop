@@ -41,6 +41,29 @@ window.__update=function(p){window.__map.update(p)};
     if (ready) ref.current?.injectJavaScript(`window.__update(${json});true;`);
   }, [json, ready]);
 
+  // Fallback for map tiles: when the web view cannot fetch a tile itself, the map asks the app, which downloads it
+  // with the phone's own networking (the same path that loads photos and weather) and hands it back as base64.
+  // Only OpenFreeMap tile addresses are fetched; anything else is refused.
+  const fetchForMap = async (id: number, url: string) => {
+    const reply = (b64: string, err?: string) =>
+      ref.current?.injectJavaScript(`window.__dlFetchDone&&window.__dlFetchDone(${Number(id)},${JSON.stringify(b64)},${err ? JSON.stringify(err) : 'null'});true;`);
+    if (typeof url !== 'string' || !url.startsWith('https://tiles.openfreemap.org/')) { reply('', 'refused'); return; }
+    try {
+      const r = await fetch(url);
+      if (!r.ok) { reply('', `HTTP ${r.status}`); return; }
+      const blob = await r.blob();
+      const b64 = await new Promise<string>((res, rej) => {
+        const fr = new FileReader();
+        fr.onload = () => res(String(fr.result).split(',')[1] ?? '');
+        fr.onerror = () => rej(new Error('could not read the tile'));
+        fr.readAsDataURL(blob);
+      });
+      reply(b64);
+    } catch (e: any) {
+      reply('', String(e?.message ?? e).slice(0, 60));
+    }
+  };
+
   return (
     <View style={[{ backgroundColor: '#EDE8DE', overflow: 'hidden' }, style]}>
       <WebView
@@ -54,7 +77,8 @@ window.__update=function(p){window.__map.update(p)};
             const m = JSON.parse(e.nativeEvent.data);
             if (m.type === 'ready') setReady(true);
             if (m.type === 'idle') setDrawn(true);
-            if (m.type === 'maperror') { if (m.hard) setHard(m.msg); else setProblem(m.msg); }
+            if (m.type === 'maperror') { if (m.hard) setHard(m.msg); else setProblem(`Map: ${m.msg}`); }
+            if (m.type === 'fetch') fetchForMap(m.id, m.url);
             if (m.type === 'marker') onMarkerPress?.(m.id);
             if (m.type === 'mapclick') onMapPress?.();
           } catch {}
@@ -62,7 +86,7 @@ window.__update=function(p){window.__map.update(p)};
         javaScriptEnabled
         scrollEnabled={false}
         setSupportMultipleWindows={false}
-        onError={(e: any) => setProblem(e?.nativeEvent?.description ?? 'The map page could not load.')}
+        onError={(e: any) => setProblem(`Web view: ${e?.nativeEvent?.description ?? 'the map page could not load.'}`)}
         onHttpError={(e: any) => setProblem(`Map server answered ${e?.nativeEvent?.statusCode ?? 'with an error'}.`)}
         accessibilityLabel="Map"
       />
