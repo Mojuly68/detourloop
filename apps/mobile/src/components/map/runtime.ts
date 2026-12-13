@@ -212,11 +212,30 @@ export const RUNTIME = String.raw`
         } catch(e) { emit({ type:'maperror', hard:true, msg:'Check failed: ' + String(e && e.message).slice(0, 100) }); }
       }, 3500);
     });
-    var errs = 0, lastErr = '';
+    var errs = 0, lastErr = '', probed = false;
+    // Self-test: make the same requests the map makes, straight from the page, and say which one fails.
+    function probe(){
+      if (probed || token) return; probed = true;
+      var out = [];
+      function step(name, url, bin){
+        return fetch(url).then(function(r){ out.push(name + ' ' + r.status); return bin ? r.arrayBuffer().then(function(b){ out[out.length-1] += ' ' + b.byteLength + 'B'; }) : r.json(); })
+          .catch(function(e){ out.push(name + ' FAILED ' + String(e && e.message).slice(0, 30)); return null; });
+      }
+      step('style', 'https://tiles.openfreemap.org/styles/positron').then(function(){
+        return step('tilejson', 'https://tiles.openfreemap.org/planet');
+      }).then(function(tj){
+        var u = tj && tj.tiles && tj.tiles[0] ? tj.tiles[0].replace('{z}','0').replace('{x}','0').replace('{y}','0') : null;
+        return u ? step('tile', u, true) : out.push('tile skipped');
+      }).then(function(){
+        var w = typeof Worker === 'function' ? 'worker yes' : 'worker NO';
+        emit({ type:'maperror', hard:true, msg: (lastErr || 'Map error') + ' | self-test: ' + out.join(', ') + ' | ' + w + ' | origin ' + String(location.origin).slice(0, 40) });
+      });
+    }
     map.on('error', function(e){
       var u = e && e.error && e.error.url ? ' ' + String(e.error.url).replace(/^https?:\/\//, '').slice(0, 60) : '';
       lastErr = (String((e && e.error && e.error.message) || 'unknown map error') + u).slice(0, 160);
       if (errs++ < 3) emit({ type:'maperror', msg: lastErr });
+      setTimeout(probe, 800);
     });
 
     return {
