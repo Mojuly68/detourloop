@@ -13,6 +13,7 @@ export default function MapView({ style, onMarkerPress, onMapPress, ...props }: 
   const [drawn, setDrawn] = useState(false);       // the map has actually painted
   const [problem, setProblem] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);        // bump to reload the web view
+  const [hard, setHard] = useState<string | null>(null); // painted but empty: tiles never drew
 
   // If the map has not painted after 12 s, say so and offer a retry instead of leaving a blank box.
   useEffect(() => {
@@ -53,7 +54,7 @@ window.__update=function(p){window.__map.update(p)};
             const m = JSON.parse(e.nativeEvent.data);
             if (m.type === 'ready') setReady(true);
             if (m.type === 'idle') setDrawn(true);
-            if (m.type === 'maperror') setProblem(m.msg);
+            if (m.type === 'maperror') { if (m.hard) setHard(m.msg); else setProblem(m.msg); }
             if (m.type === 'marker') onMarkerPress?.(m.id);
             if (m.type === 'mapclick') onMapPress?.();
           } catch {}
@@ -65,11 +66,11 @@ window.__update=function(p){window.__map.update(p)};
         onHttpError={(e: any) => setProblem(`Map server answered ${e?.nativeEvent?.statusCode ?? 'with an error'}.`)}
         accessibilityLabel="Map"
       />
-      {problem && !drawn ? (
-        <Press onPress={() => { setProblem(null); setAttempt((n) => n + 1); }} accessibilityLabel="Retry loading the map"
+      {(problem && !drawn) || hard ? (
+        <Press onPress={() => { setProblem(null); setHard(null); setAttempt((n) => n + 1); }} accessibilityLabel="Retry loading the map"
           style={{ position: 'absolute', left: 16, right: 16, top: '38%', alignItems: 'center', gap: 4, padding: 12, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.94)' }}>
           <T v="bodyStrong">The map did not load</T>
-          <T v="small" c="#4F5E66" style={{ textAlign: 'center' }}>{problem}</T>
+          <T v="small" c="#4F5E66" style={{ textAlign: 'center' }}>{hard ?? problem}</T>
           <T v="small" c="#1E7C82">Tap to try again</T>
         </Press>
       ) : null}

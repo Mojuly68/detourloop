@@ -199,9 +199,24 @@ export const RUNTIME = String.raw`
     // Some web views skip the first paint: ask for a resize + repaint a few times after load, and say when the map is really drawn.
     function kick(){ try { map.resize(); map.triggerRepaint(); } catch(e) {} }
     map.on('load', function(){ kick(); setTimeout(kick, 400); setTimeout(kick, 1500); setTimeout(kick, 4000); });
-    map.once('idle', function(){ emit({ type:'idle' }); });
-    var errs = 0;
-    map.on('error', function(e){ if (errs++ < 3) emit({ type:'maperror', msg: String((e && e.error && e.error.message) || 'unknown map error').slice(0, 140) }); });
+    map.once('idle', function(){
+      emit({ type:'idle' });
+      // Painted but empty? Report what the engine can see so the phone shows a real reason.
+      setTimeout(function(){
+        try {
+          var n = map.queryRenderedFeatures().length;
+          if (n === 0 && !token) {
+            var c = map.getCanvas();
+            emit({ type:'maperror', hard:true, msg: 'No map tiles drew. ' + (lastErr || 'No error reported.') + ' [canvas ' + c.width + 'x' + c.height + ', style ' + (map.isStyleLoaded() ? 'ok' : 'not loaded') + ', tiles ' + (map.areTilesLoaded() ? 'ok' : 'pending') + ']' });
+          }
+        } catch(e) { emit({ type:'maperror', hard:true, msg:'Check failed: ' + String(e && e.message).slice(0, 100) }); }
+      }, 3500);
+    });
+    var errs = 0, lastErr = '';
+    map.on('error', function(e){
+      lastErr = String((e && e.error && e.error.message) || 'unknown map error').slice(0, 140);
+      if (errs++ < 3) emit({ type:'maperror', msg: lastErr });
+    });
 
     return {
       update: function(next){
