@@ -73,6 +73,9 @@ export const RUNTIME = String.raw`
       container: el, style: style, center: props.center || [-120.5, 36.6], zoom: props.zoom || 5,
       attributionControl: { compact: true }, interactive: props.interactive !== false, pitchWithRotate: false, dragRotate: false
     });
+    // Attribution starts collapsed to the (i) icon (MapLibre opens it until the first move); tapping it still shows the credits.
+    function collapseAttrib(){ var a = el.querySelector('.maplibregl-ctrl-attrib'); if (a) a.classList.remove('maplibregl-compact-show'); }
+    collapseAttrib(); map.on('load', collapseAttrib); setTimeout(collapseAttrib, 400);
     var markers = {};
     var ready = false;
     var drawAnim = null;

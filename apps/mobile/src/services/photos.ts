@@ -16,6 +16,32 @@ export interface WikiSummary {
 
 const cache = new Map<string, Promise<WikiSummary | null>>();
 
+const nearCache = new Map<string, Promise<{ title: string; thumb: string } | null>>();
+
+/**
+ * The closest Wikipedia article with a photo within 10 km of a point. Used for cards whose trip has no photo of its own:
+ * a real picture of somewhere near the start, found by coordinates (names like "Richmond" are ambiguous).
+ * Licences are still checked by <Photo> before anything is shown.
+ */
+export function wikiPhotoNear(lat: number, lng: number): Promise<{ title: string; thumb: string } | null> {
+  const key = `${lat.toFixed(2)},${lng.toFixed(2)}`;
+  if (nearCache.has(key)) return nearCache.get(key)!;
+  const p = (async () => {
+    try {
+      const u = `https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=geosearch&ggscoord=${lat.toFixed(5)}|${lng.toFixed(5)}&ggsradius=10000&ggslimit=30&prop=pageimages&piprop=thumbnail&pithumbsize=800`;
+      const r = await xfetch(u);
+      if (!r.ok) return null;
+      const j = await r.json();
+      const pages = (Object.values(j.query?.pages ?? {}) as any[]).filter((pg) => pg.thumbnail?.source).sort((a, b) => (a.index ?? 0) - (b.index ?? 0));
+      return pages[0] ? { title: pages[0].title as string, thumb: pages[0].thumbnail.source as string } : null;
+    } catch {
+      return null;
+    }
+  })();
+  nearCache.set(key, p);
+  return p;
+}
+
 /** `ref` is a Wikipedia title ("Big Sur") or an OSM wikipedia tag ("en:Big Sur"). */
 export function wikiSummary(ref: string): Promise<WikiSummary | null> {
   if (cache.has(ref)) return cache.get(ref)!;

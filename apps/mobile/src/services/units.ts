@@ -8,6 +8,9 @@ let current: Units = 'mi';
 export const setUnits = (u: Units | undefined) => { current = u === 'km' ? 'km' : 'mi'; };
 export const getUnits = (): Units => current;
 
+/** Temperature in the person's units: °F with miles, °C with kilometres. */
+export const fmtTemp = (c: number) => (current === 'km' ? `${Math.round(c)}°C` : `${Math.round((c * 9) / 5 + 32)}°F`);
+
 /** Short unit label: "mi" or "km". */
 export const unitLabel = () => (current === 'km' ? 'km' : 'mi');
 /** Long unit label: "miles" or "kilometers". */

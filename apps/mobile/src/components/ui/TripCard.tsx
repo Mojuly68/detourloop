@@ -1,12 +1,13 @@
 // Editorial trip card used on Discover and My Journeys.
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { View , StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { Trip } from '@/data/types';
 import { roundDistance, unitLabel } from '@/services/units';
 import { color, radius, space } from '@/theme/tokens';
 import { Pill, Press, T } from './primitives';
-import { Photo, useWiki } from './media';
+import { Photo } from './media';
+import { wikiPhotoNear } from '@/services/photos';
 
 const STATUS: Record<Trip['status'], { label: string; icon: string }> = {
   planned: { label: 'Upcoming', icon: 'calendar-outline' },
@@ -25,11 +26,17 @@ export function TripCard({ trip, width, height, onPress }: { trip: Trip; width: 
   const stops = trip.stops.filter((s) => s.status !== 'skipped').length;
   // The trip's own photo first (cover or a stop's); a trip with neither shows the Wikipedia photo of where it goes or starts.
   const own = trip.coverImage ?? trip.stops.find((s) => s.imageUrl)?.imageUrl;
-  // "Richmond, California" is its own article; "Richmond" alone is a disambiguation page with no photo.
-  const placeName = own ? undefined : (trip.destination?.name ?? trip.origin.name)?.trim();
-  const full = useWiki(placeName);
-  const short = useWiki(placeName && full === null ? placeName.split(',')[0] : undefined);
-  const place = full?.thumb ? full : short;
+  // No photo of its own: a real Wikipedia photo of the closest article to where the trip goes or starts (found by
+  // coordinates, because names like "Richmond" are ambiguous).
+  const spot = trip.destination ?? trip.origin;
+  const [near, setNear] = useState<{ thumb: string } | null>(null);
+  useEffect(() => {
+    let live = true;
+    setNear(null);
+    if (!own && Number.isFinite(spot.lat) && Number.isFinite(spot.lng)) wikiPhotoNear(spot.lat, spot.lng).then((r) => live && setNear(r));
+    return () => { live = false; };
+  }, [own, spot.lat, spot.lng]);
+  const place = near;
   return (
     <Press onPress={onPress} accessibilityLabel={`${trip.title}, ${st.label}, ${stops} stops`} style={{ width, height, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: color.ocean }}>
       <Photo uri={own ?? place?.thumb} label={trip.destination?.name ?? trip.title} icon="map-outline" style={StyleSheet.absoluteFill} />

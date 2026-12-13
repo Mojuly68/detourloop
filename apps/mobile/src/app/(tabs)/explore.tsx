@@ -10,6 +10,7 @@ import { uid } from '@/data/repo';
 import type { Discovery, Trip } from '@/data/types';
 import { useStore } from '@/state/store';
 import { permissionStatus, useLocation } from '@/services/location';
+import { fmtTemp } from '@/services/units';
 import { discoverNearby, enrich, categoriesForQuestion } from '@/services/places';
 import { DiscoveryService, TravelAssistantService } from '@/services/ai';
 import { getWeather, type Weather } from '@/services/weather';
@@ -55,10 +56,17 @@ export default function Explore() {
 
   // Weather for wherever we are (or the trip start).
   const wxAt = here ?? (active ? active.origin : null);
+  const [wxState, setWxState] = useState<'idle' | 'loading' | 'error'>('idle');
+  const [wxTry, setWxTry] = useState(0);
   useEffect(() => {
-    if (!wxAt) return;
-    getWeather(wxAt.lat, wxAt.lng).then(setWeather).catch(() => setWeather(null));
-  }, [wxAt?.lat, wxAt?.lng]); // eslint-disable-line
+    if (!wxAt) { setWeather(null); setWxState('idle'); return; }
+    let on = true;
+    setWxState('loading');
+    getWeather(wxAt.lat, wxAt.lng)
+      .then((w) => { if (on) { setWeather(w); setWxState('idle'); } })
+      .catch(() => { if (on) { setWeather(null); setWxState('error'); } });
+    return () => { on = false; };
+  }, [wxAt?.lat, wxAt?.lng, wxTry]); // eslint-disable-line
 
   // If the user already allowed location, use it on arrival (no new prompt) so the map centres on them and weather shows.
   // When permission is not granted yet we wait for an explicit tap (the locate button or Nearby).
@@ -174,7 +182,22 @@ export default function Explore() {
         fitKey={`${active?.id ?? 'none'}:${active?.stops.length ?? 0}:${here ? 'h' : ''}`} center={here ? [here.lng, here.lat] : active ? [active.origin.lng, active.origin.lat] : undefined} zoom={here && !active ? 11 : 6} />
       <View style={{ position: 'absolute', top: insets.top + space.md, left: space.lg, right: space.lg, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <View style={{ gap: 6 }}>
-          {weather ? <Pill tone="glass" icon={weather.icon} label={`${weather.tempC}° · ${weather.label}${weather.sunset ? ` · sunset ${weather.sunset}` : ''}`} /> : null}
+          {/* Weather button: big, solid and always visible. Tap = find my location / retry / refresh. */}
+          <Press accessibilityLabel="Weather"
+            onPress={() => (!wxAt ? request().then((p) => !p && setManualOpen(true)) : setWxTry((n) => n + 1))}
+            style={[{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 26, backgroundColor: color.ocean, borderWidth: 2, borderColor: color.sand, alignSelf: 'flex-start', maxWidth: 270 }, shadow.soft]}>
+            <Icon name={weather ? weather.icon : wxState === 'error' ? 'refresh' : 'partly-sunny-outline'} size={26} color={color.sand} />
+            {weather ? (
+              <View>
+                <T v="label" c={color.white} maxFontSizeMultiplier={1.1} style={{ fontSize: 20, lineHeight: 24 }}>{fmtTemp(weather.tempC)} · {weather.label}</T>
+                {weather.sunset ? <T v="micro" c={color.sand} maxFontSizeMultiplier={1.1}>Sunset {weather.sunset} · tap to refresh</T> : null}
+              </View>
+            ) : (
+              <T v="label" c={color.white} maxFontSizeMultiplier={1.1} style={{ fontSize: 15 }}>
+                {!wxAt ? 'Weather · tap to find me' : wxState === 'error' ? 'Weather unavailable · retry' : 'Loading weather…'}
+              </T>
+            )}
+          </Press>
           {here ? <Pill tone="glass" icon={live ? 'radio' : 'locate'} label={live ? 'Live location on' : 'Location: one-time fix'} /> : null}
         </View>
         <IconButton icon="locate" label="Show my location once" tone="glass" onPress={() => request().then((p) => !p && setManualOpen(true))} />

@@ -155,12 +155,13 @@ export function Card({ children, style, tone = 'white' }: { children: React.Reac
 export function Divider() { return <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: color.line, marginVertical: space.md }} />; }
 
 /** Square tile with a thin outline icon and a short label (category / interest shortcuts). */
+/** A navy pill with a sand icon: reads as a button and matches the hero buttons. */
 export function IconTile({ icon, label, onPress, selected }: { icon: string; label: string; onPress?: () => void; selected?: boolean }) {
   return (
     <Press onPress={onPress} accessibilityLabel={label} accessibilityState={{ selected: !!selected }}
-      style={[{ width: 82, height: 76, borderRadius: radius.md, backgroundColor: selected ? color.ocean : color.tile, borderWidth: 1, borderColor: selected ? color.ocean : color.tileLine, alignItems: 'center', justifyContent: 'center', gap: 7, paddingHorizontal: 4 }]}>
-      <Icon name={icon} size={22} color={selected ? color.sand : color.ocean} />
-      <T v="micro" c={selected ? color.white : color.ink} numberOfLines={1} maxFontSizeMultiplier={1} style={{ textAlign: 'center', fontSize: 11.5 }}>{label}</T>
+      style={[{ flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: selected ? color.oceanDeep : color.ocean }]}>
+      <Icon name={icon} size={19} color={color.sand} />
+      <T v="label" c={color.white} numberOfLines={1} maxFontSizeMultiplier={1.1} style={{ fontSize: 13.5 }}>{label}</T>
     </Press>
   );
 }

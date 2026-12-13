@@ -23,9 +23,9 @@ import { TripCard } from '@/components/ui/TripCard';
 
 const QUICK: { icon: string; label: string; interests: string[] }[] = [
   { icon: 'sunny-outline', label: 'Beaches', interests: ['beaches', 'surfing'] },
-  { icon: 'triangle-outline', label: 'Mountains', interests: ['hiking', 'scenic', 'adventure'] },
+  { icon: 'trail-sign-outline', label: 'Mountains', interests: ['hiking', 'scenic', 'adventure'] },
   { icon: 'water-outline', label: 'Waterfalls', interests: ['nature', 'hiking'] },
-  { icon: 'business-outline', label: 'Small towns', interests: ['historic', 'local', 'food'] },
+  { icon: 'home-outline', label: 'Small towns', interests: ['historic', 'local', 'food'] },
   { icon: 'bonfire-outline', label: 'Camping', interests: ['camping', 'nature'] },
   { icon: 'restaurant-outline', label: 'Local food', interests: ['food', 'local'] },
 ];
