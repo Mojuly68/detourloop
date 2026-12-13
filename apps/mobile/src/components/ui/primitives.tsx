@@ -17,16 +17,16 @@ export const tap = () => { if (Platform.OS !== 'web') Haptics.selectionAsync().c
 // ── Typography ──────────────────────────────────────────────────────────────
 type TV = 'hero' | 'h1' | 'h2' | 'h3' | 'body' | 'bodyStrong' | 'small' | 'micro' | 'label' | 'kicker';
 const tv: Record<TV, TextStyle> = {
-  hero: { fontFamily: font.bold, fontSize: size.hero, lineHeight: size.hero * 1.1, letterSpacing: -0.8 },
-  h1: { fontFamily: font.semibold, fontSize: size.h1, lineHeight: size.h1 * 1.15, letterSpacing: -0.5 },
-  h2: { fontFamily: font.semibold, fontSize: size.h2, lineHeight: size.h2 * 1.2, letterSpacing: -0.3 },
-  h3: { fontFamily: font.medium, fontSize: size.h3, lineHeight: size.h3 * 1.25, letterSpacing: -0.1 },
+  hero: { fontFamily: font.black, fontSize: size.hero, lineHeight: size.hero * 1.05, letterSpacing: -1 },
+  h1: { fontFamily: font.extra, fontSize: size.h1, lineHeight: size.h1 * 1.12, letterSpacing: -0.6 },
+  h2: { fontFamily: font.bold, fontSize: size.h2, lineHeight: size.h2 * 1.2, letterSpacing: -0.3 },
+  h3: { fontFamily: font.bold, fontSize: size.h3, lineHeight: size.h3 * 1.25, letterSpacing: -0.1 },
   body: { fontFamily: font.body, fontSize: size.body, lineHeight: size.body * 1.5 },
   bodyStrong: { fontFamily: font.semibold, fontSize: size.body, lineHeight: size.body * 1.45 },
   small: { fontFamily: font.medium, fontSize: size.small, lineHeight: size.small * 1.45 },
   micro: { fontFamily: font.medium, fontSize: size.micro, lineHeight: size.micro * 1.4 },
   label: { fontFamily: font.semibold, fontSize: size.small, letterSpacing: 0.2 },
-  kicker: { fontFamily: font.semibold, fontSize: 11, letterSpacing: 1.2, textTransform: 'uppercase' },
+  kicker: { fontFamily: font.extra, fontSize: 11, letterSpacing: 1.4, textTransform: 'uppercase' },
 };
 export function T({ v = 'body', c = color.ink, style, children, ...rest }: { v?: TV; c?: string; style?: StyleProp<TextStyle>; children: React.ReactNode; numberOfLines?: number; accessibilityRole?: 'header' | 'text'; maxFontSizeMultiplier?: number }) {
   // Large-text settings still scale type, but capped so layouts hold.
@@ -55,11 +55,11 @@ export function Press({ style, children, scaleTo = 0.97, onPress, ...rest }: Pre
 // ── Button ──────────────────────────────────────────────────────────────────
 type BV = 'primary' | 'secondary' | 'ghost' | 'sand' | 'light' | 'danger';
 const bv: Record<BV, { bg: string; fg: string; border?: string }> = {
-  primary: { bg: color.ocean, fg: color.white },
-  secondary: { bg: color.card, fg: color.ocean, border: color.tileLine },
-  ghost: { bg: 'transparent', fg: color.ocean },
-  sand: { bg: color.sand, fg: color.charcoal },
-  light: { bg: color.card, fg: color.ocean },
+  primary: { bg: color.sand, fg: color.ocean },          // hot coral with ink text
+  secondary: { bg: color.card, fg: color.ocean, border: color.ocean },
+  ghost: { bg: 'transparent', fg: color.teal },
+  sand: { bg: color.sand, fg: color.ocean },
+  light: { bg: color.white, fg: color.ocean },
   danger: { bg: 'transparent', fg: color.danger, border: color.danger },
 };
 export function Button({ label, onPress, v = 'primary', icon, loading, disabled, style, small, accessibilityLabel }: { label: string; onPress?: () => void; v?: BV; icon?: string; loading?: boolean; disabled?: boolean; style?: StyleProp<ViewStyle>; small?: boolean; accessibilityLabel?: string }) {
@@ -80,8 +80,8 @@ export function Button({ label, onPress, v = 'primary', icon, loading, disabled,
     >
       {loading ? <ActivityIndicator color={c.fg} /> : chip ? (
         // Leading icon in its own round chip — the signature button of the design.
-        <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: v === 'primary' ? 'rgba(248,247,243,0.14)' : 'rgba(30,42,48,0.08)', alignItems: 'center', justifyContent: 'center' }}>
-          <Icon name={icon!} size={17} color={v === 'primary' ? color.sand : c.fg} />
+        <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: v === 'light' ? color.sand : 'rgba(20,18,31,0.14)', alignItems: 'center', justifyContent: 'center' }}>
+          <Icon name={icon!} size={17} color={v === 'light' ? color.ocean : c.fg} />
         </View>
       ) : icon ? <Icon name={icon} size={small ? 16 : 19} color={c.fg} /> : null}
       <T v="label" c={c.fg} numberOfLines={1} style={[{ fontSize: small ? 13 : 14.5 }, chip ? { flex: 1, textAlign: 'center', marginRight: 8 } : null]} maxFontSizeMultiplier={1.15}>{label}</T>
@@ -90,7 +90,7 @@ export function Button({ label, onPress, v = 'primary', icon, loading, disabled,
 }
 
 export function IconButton({ icon, onPress, label, tone = 'light', size: s = 44 }: { icon: string; onPress?: () => void; label: string; tone?: 'light' | 'dark' | 'glass'; size?: number }) {
-  const bg = tone === 'dark' ? color.ocean : tone === 'glass' ? 'rgba(250,246,240,0.92)' : color.card;
+  const bg = tone === 'dark' ? color.ocean : tone === 'glass' ? 'rgba(255,255,255,0.92)' : color.card;
   return (
     <Press onPress={onPress} accessibilityLabel={label} hitSlop={6} style={[{ width: s, height: s, borderRadius: s / 2, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }, shadow.soft]}>
       <Icon name={icon} size={s * 0.45} color={tone === 'dark' ? color.white : color.ocean} />
@@ -120,7 +120,7 @@ export function Chip({ label, icon, selected, onPress, tone = 'light' }: { label
 }
 
 export function Pill({ label, icon, tone = 'cream', style }: { label: string; icon?: string; tone?: 'cream' | 'ocean' | 'glass' | 'sand' | 'warn'; style?: StyleProp<ViewStyle> }) {
-  const map = { cream: [color.cream, color.charcoal], ocean: [color.ocean, color.white], glass: ['rgba(15,42,56,0.62)', color.white], sand: [color.sand, color.charcoal], warn: ['#F3E2C4', '#6B4A12'] } as const;
+  const map = { cream: [color.cream, color.charcoal], ocean: [color.ocean, color.white], glass: ['rgba(20,18,31,0.55)', color.white], sand: [color.sand, color.ocean], warn: ['#FFE7B8', '#6B4A12'] } as const;
   const [bg, fg] = map[tone];
   return (
     <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill, backgroundColor: bg }, style]}>

@@ -5,7 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useFonts } from 'expo-font';
-import { Roboto_300Light, Roboto_300Light_Italic, Roboto_400Regular, Roboto_500Medium, Roboto_600SemiBold, Roboto_700Bold } from '@expo-google-fonts/roboto';
+import { Roboto_300Light, Roboto_300Light_Italic, Roboto_400Regular, Roboto_500Medium, Roboto_600SemiBold, Roboto_700Bold, Roboto_800ExtraBold, Roboto_900Black } from '@expo-google-fonts/roboto';
 import { StoreProvider, useStore } from '@/state/store';
 import { initPurchases } from '@/services/subscriptions';
 import { isCloud } from '@/services/config';
@@ -14,7 +14,7 @@ import { color } from '@/theme/tokens';
 import { Loading } from '@/components/ui/primitives';
 
 export default function RootLayout() {
-  const [loaded] = useFonts({ Roboto_300Light, Roboto_300Light_Italic, Roboto_400Regular, Roboto_500Medium, Roboto_600SemiBold, Roboto_700Bold });
+  const [loaded] = useFonts({ Roboto_300Light, Roboto_300Light_Italic, Roboto_400Regular, Roboto_500Medium, Roboto_600SemiBold, Roboto_700Bold, Roboto_800ExtraBold, Roboto_900Black });
   if (!loaded) return <View style={{ flex: 1, backgroundColor: color.paper }}><Loading /></View>;
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>

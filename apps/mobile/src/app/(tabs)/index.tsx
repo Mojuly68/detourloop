@@ -95,7 +95,7 @@ export default function Discover() {
 
         {/* SEARCH */}
         <View style={[{ marginHorizontal: space.xl, borderRadius: radius.pill, zIndex: 20 }, shadow.card]}>
-          <PlaceSearch placeholder="Where do you want to go?" onPick={(p) => router.push({ pathname: '/plan', params: { to: p.name, toLat: String(p.lat), toLng: String(p.lng) } })} />
+          <PlaceSearch placeholder="Where are you headed next?" onPick={(p) => router.push({ pathname: '/plan', params: { to: p.name, toLat: String(p.lat), toLng: String(p.lng) } })} />
         </View>
 
         {/* PLAN IT FOR ME */}
@@ -104,7 +104,7 @@ export default function Discover() {
           <Icon name="sparkles" size={22} color={color.sand} />
           <View style={{ flex: 1 }}>
             <T v="bodyStrong" c={color.white}>Plan it for me</T>
-            <T v="micro" c="rgba(248,247,243,0.8)">Describe a trip in a sentence. Get a route of real places.</T>
+            <T v="micro" c="rgba(248,247,243,0.8)">Describe your shoot day in a sentence. Get a route of real places.</T>
           </View>
           <Icon name="chevron-forward" size={18} color={color.sand} />
         </Press>
@@ -128,7 +128,7 @@ export default function Discover() {
 
         {/* EXPERIENCES */}
         <Section>
-          <SectionHeader kicker="Explore by experience" title="What are you in the mood for?" />
+          <SectionHeader kicker="Browse by look" title="What do you want to film?" />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} decelerationRate="fast" snapToInterval={w * 0.42 + space.md} contentContainerStyle={{ paddingHorizontal: space.xl, gap: space.md, paddingTop: 4, paddingBottom: space.xl }}>
             {EXPERIENCES.map((e) => (
               <WikiCard key={e.key} inset wiki={e.wiki} title={e.title} line={e.wiki.split(',')[0]} width={w * 0.42} height={200}
@@ -139,7 +139,7 @@ export default function Discover() {
 
         {/* NEAR YOU */}
         <Section>
-          <SectionHeader kicker="Near you" title="Worth a short detour" />
+          <SectionHeader kicker="Near you" title="Spots worth a short detour" />
           {near === null && !nearBusy ? (
             <View style={{ marginHorizontal: space.xl, padding: space.lg, borderRadius: radius.lg, backgroundColor: color.tile, gap: space.sm }}>
               <T v="bodyStrong">See real places around you</T>
@@ -195,7 +195,7 @@ export default function Discover() {
 
         {/* ROAD TRIPS */}
         <Section>
-          <SectionHeader kicker="Popular road trips" title="Classic routes, your way" />
+          <SectionHeader kicker="Route ideas" title="Classic routes, your way" />
           <View style={{ paddingHorizontal: space.xl, gap: space.md }}>
             {ROAD_TRIPS.map((r) => (
               <RoadTripRow key={r.title} r={r} />

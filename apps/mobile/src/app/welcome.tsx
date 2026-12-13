@@ -83,13 +83,13 @@ export default function Welcome() {
           </Animated.View>
           <View style={{ gap: space.lg }}>
             <Animated.View entering={FadeInUp.delay(350).springify().damping(18)}>
-              <T v="hero" c={color.white} style={{ fontSize: 56, lineHeight: 58 }}>Explore beyond{'\n'}<T v="hero" c={color.sand} style={{ fontSize: 56, lineHeight: 58, fontFamily: 'Roboto_300Light_Italic' }}>the obvious.</T></T>
+              <T v="hero" c={color.white} style={{ fontSize: 56, lineHeight: 58 }}>Find spots{'\n'}<T v="hero" c={color.sand} style={{ fontSize: 56, lineHeight: 58, fontFamily: 'Roboto_300Light_Italic' }}>worth filming.</T></T>
             </Animated.View>
             <Animated.View entering={FadeInUp.delay(550)}>
-              <T v="body" c="rgba(248,247,243,0.85)">The best parts of a trip are the places you didn't plan. DetourLoop finds them along your route, then turns the journey into a story you can replay.</T>
+              <T v="body" c="rgba(248,247,243,0.85)">DetourLoop finds real places worth a stop along your route, keeps your photos and notes pinned to each one, then replays the trip as a story.</T>
             </Animated.View>
             <Animated.View entering={FadeInUp.delay(700)} style={{ gap: space.md, marginTop: space.md }}>
-              <Button label="Begin your first adventure" v="sand" icon="arrow-forward" onPress={() => setStep(1)} />
+              <Button label="Start finding spots" v="sand" icon="arrow-forward" onPress={() => setStep(1)} />
               {apple ? (
                 <AppleButton buttonType={AppleButtonType.SIGN_IN} buttonStyle={AppleButtonStyle.WHITE} cornerRadius={radius.md}
                   style={{ height: 48, opacity: busy ? 0.6 : 1 }} onPress={busy ? () => {} : signInWithApple} />
@@ -119,7 +119,7 @@ export default function Welcome() {
         {step === 1 && (
           <Animated.View entering={FadeInDown.springify().damping(18)} style={{ gap: space.lg }}>
             <T v="kicker" c={color.teal}>Step 1 of 2</T>
-            <T v="h1">What makes a trip great for you?</T>
+            <T v="h1">What do you love to find and shoot?</T>
             <T v="body" c={color.inkSoft}>Pick as many as you like. DetourLoop uses these to choose which real places to show you.</T>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
               {INTERESTS.map((i) => <Chip key={i.key} label={i.label} icon={i.icon} selected={interests.includes(i.key)} onPress={() => toggle(i.key)} />)}

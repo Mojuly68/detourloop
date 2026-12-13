@@ -1,44 +1,48 @@
-// DetourLoop design system — tokens.
-// Clean look: white pages, neutral grey surfaces, modest corner radii, crisp low shadows,
-// navy type and buttons, sand used sparingly as an accent (never as a background behind text).
+// DetourLoop design system — tokens. "Photo first, hot coral" (13 Dec 2026).
+// Built for creators and a younger audience: big photos, near-black ink, one hot coral accent with amber as the
+// warm second, heavy Roboto headlines, rounder corners. Token NAMES are unchanged from the old navy/sand skin so
+// every screen picks the new look up: `ocean` is now ink, `sand` is now coral, `teal` is the coral used for text.
 
 export const color = {
-  ocean: '#183C50',
-  teal: '#285B65',
-  sand: '#D7C5A7',
-  cream: '#EEF1F2',          // quiet neutral fill (was warm tan)
-  charcoal: '#38352F',
-  white: '#F8F7F3',
-  gray: '#92979A',
+  ocean: '#14121F',          // ink: dark surfaces, primary text-on-light, icons
+  teal: '#D93A44',           // coral for small text and links on white (≥ 4.6:1)
+  sand: '#FF5A5F',           // hot coral: THE accent (buttons, icons and kickers on ink)
+  cream: '#FFF0EE',          // warm blush fill
+  charcoal: '#14121F',       // text on coral and amber
+  white: '#FFFFFF',
+  gray: '#8F8A99',
   // derived
-  ink: '#1E2A30',            // body text on light surfaces (≥ 12:1 on white)
-  inkSoft: '#5B6366',        // secondary text (≥ 5.5:1 on white)
-  line: 'rgba(24,60,80,0.12)',
-  oceanDeep: '#0F2A38',
-  sandDeep: '#8A7350',       // accent text; dark enough to read on white
-  danger: '#A4442F',
-  success: '#2F6B4F',
-  scrim: 'rgba(12,24,32,0.55)',
+  ink: '#1B1826',            // body text on light surfaces
+  inkSoft: '#5E5A69',        // secondary text (≥ 5.5:1 on white)
+  line: 'rgba(20,18,31,0.10)',
+  oceanDeep: '#0B0A12',
+  sandDeep: '#C2303A',       // accent text; dark enough to read on white
+  amber: '#FFB84D',          // warm second accent (badges, highlights)
+  danger: '#C4161C',
+  success: '#1F8A5B',
+  scrim: 'rgba(11,10,18,0.55)',
   // surfaces
   paper: '#FFFFFF',          // page background
   card: '#FFFFFF',
-  tile: '#F4F6F7',           // icon tiles, quiet panels (neutral grey)
-  tileLine: 'rgba(15,30,40,0.09)',
+  tile: '#FAF4F3',           // quiet panels (warm)
+  tileLine: 'rgba(20,18,31,0.09)',
   bar: '#FFFFFF',            // tab bar
 } as const;
 
 export const font = {
-  display: 'Roboto_300Light',          // big headlines are thin
+  display: 'Roboto_900Black',          // big headlines are heavy
   displayItalic: 'Roboto_300Light_Italic',
   light: 'Roboto_300Light',
   body: 'Roboto_400Regular',
   medium: 'Roboto_500Medium',
   semibold: 'Roboto_600SemiBold',
   bold: 'Roboto_700Bold',
+  extra: 'Roboto_800ExtraBold',
+  black: 'Roboto_900Black',
 } as const;
 
 export const size = {
-  hero: 34,
+  hero: 36,
   h1: 28,
   h2: 21,
   h3: 17,
@@ -48,7 +52,7 @@ export const size = {
 } as const;
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32, xxxl: 48 } as const;
-export const radius = { sm: 6, md: 10, lg: 14, xl: 18, pill: 999 } as const;
+export const radius = { sm: 8, md: 14, lg: 22, xl: 28, pill: 999 } as const;
 
 export const shadow = {
   // Crisp, neutral, low shadows.

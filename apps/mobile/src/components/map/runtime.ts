@@ -41,7 +41,7 @@ export interface MapProps {
 
 export const RUNTIME = String.raw`
 (function(){
-  var C = { ocean:'#183C50', teal:'#285B65', sand:'#D7C5A7', cream:'#E9E4D9', charcoal:'#38352F', white:'#F8F7F3' };
+  var C = { ocean:'#14121F', teal:'#D93A44', sand:'#FF5A5F', cream:'#FFF0EE', charcoal:'#14121F', white:'#FFFFFF' };
   var css = document.createElement('style');
   css.textContent = [
     '.dt-m{cursor:pointer}.dt-m>*{transform-origin:50% 100%;animation:dtdrop .45s cubic-bezier(.2,1.4,.4,1) both}',
@@ -113,7 +113,7 @@ export const RUNTIME = String.raw`
       else {
         map.addSource('route', { type:'geojson', data: data });
         map.addLayer({ id:'route-casing', type:'line', source:'route', layout:{ 'line-cap':'round', 'line-join':'round' }, paint:{ 'line-color':'#F8F7F3', 'line-width':9, 'line-opacity':0.95 } });
-        map.addLayer({ id:'route-line', type:'line', source:'route', layout:{ 'line-cap':'round', 'line-join':'round' }, paint:{ 'line-color': C.ocean, 'line-width':4.5 } });
+        map.addLayer({ id:'route-line', type:'line', source:'route', layout:{ 'line-cap':'round', 'line-join':'round' }, paint:{ 'line-color': C.sand, 'line-width':5 } });
       }
       try { map.setPaintProperty('route-line', 'line-dasharray', props.routeStyle === 'dashed' ? [1.5, 2] : [1, 0]); } catch(e) {}
       return data.geometry.coordinates;
