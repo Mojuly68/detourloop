@@ -1,5 +1,7 @@
 import { xfetch } from './http';
-// Current weather from Open-Meteo (free, no key, CC BY 4.0).
+import { isCloud } from './config';
+import { callFunction, supabase } from './supabase';
+// Current weather from Open-Meteo (commercial plan, CC BY 4.0 attribution shown in Credits).
 export interface Weather {
   tempC: number;
   code: number;
@@ -20,12 +22,19 @@ const LABEL: [number[], string, string][] = [
   [[95, 96, 99], 'Thunderstorm', 'thunderstorm-outline'],
 ];
 
-export async function getWeather(lat: number, lng: number): Promise<Weather> {
+// Shipped apps go through the `weather` Edge Function, which holds the Open-Meteo commercial key.
+// Only local development without a backend uses the free non-commercial endpoint.
+async function fetchForecast(lat: number, lng: number): Promise<any> {
+  if (isCloud && supabase) return callFunction('weather', { lat, lng });
   const r = await xfetch(
     `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,weather_code,wind_speed_10m,is_day&daily=sunset&timezone=auto&forecast_days=1`,
   );
   if (!r.ok) throw new Error('Weather unavailable');
-  const j = await r.json();
+  return r.json();
+}
+
+export async function getWeather(lat: number, lng: number): Promise<Weather> {
+  const j = await fetchForecast(lat, lng);
   const code = j.current.weather_code as number;
   const hit = LABEL.find(([codes]) => codes.includes(code));
   return {

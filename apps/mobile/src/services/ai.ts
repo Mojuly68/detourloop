@@ -11,7 +11,7 @@ import type { Discovery, Interest, Media, Trip } from '@/data/types';
 import { isCloud } from './config';
 import { callFunction, supabase } from './supabase';
 import { categoryByKey } from './places';
-import { fmtKm, fmtMin } from './geo';
+import { fmtKm, fmtMin, haversineKm } from './geo';
 import { getUnits, kmToUnit, roundDistance } from './units';
 
 async function aiAvailable() {
@@ -156,4 +156,77 @@ export const TravelAssistantService = {
   },
 };
 
-export const detourLabel = (d: Discovery) => `+${fmtMin(d.detourMin)} est.`;
+// ── TripPlanService ("Plan it for me") ─────────────────────────────────────
+// The AI only chooses and orders places that real map data already returned; it never supplies coordinates.
+// Without AI (not configured, monthly allowance used, offline) the same screen builds a trip from the
+// map-data ranking and says so: "From map data, not AI".
+export interface PlanPick { d: Discovery; reason: string }
+export interface PlanResult {
+  title: string;
+  summary: string;
+  picks: PlanPick[];
+  source: 'ai' | 'map-data';
+  /** Why AI was not used, so the UI can explain it honestly. */
+  note?: 'plan_limit' | 'busy' | 'not_available';
+}
+
+/** Orders picks by walking to the nearest unvisited place from the origin. */
+function walkOrder<T extends { lat: number; lng: number }>(from: { lat: number; lng: number }, items: T[]): T[] {
+  const left = [...items];
+  const out: T[] = [];
+  let cur = from;
+  while (left.length) {
+    let bi = 0;
+    for (let i = 1; i < left.length; i++) if (haversineKm(cur, left[i]) < haversineKm(cur, left[bi])) bi = i;
+    const [n] = left.splice(bi, 1);
+    out.push(n); cur = n;
+  }
+  return out;
+}
+
+async function errorCode(e: unknown): Promise<string | undefined> {
+  try { return (await (e as { context: Response }).context.json()).error; } catch { return undefined; }
+}
+
+export const TripPlanService = {
+  async plan(p: { request: string; origin: { name: string; lat: number; lng: number }; candidates: Discovery[]; stopCount: number; days: number; interests: Interest[] }): Promise<PlanResult> {
+    const pool = p.candidates.slice(0, 30);
+    const mapData = (note?: PlanResult['note']): PlanResult => {
+      // Variety first: best-scoring place of each category, then fill by score.
+      const chosen: Discovery[] = [];
+      const cats = new Set<string>();
+      for (const d of pool) if (chosen.length < p.stopCount && !cats.has(d.category)) { chosen.push(d); cats.add(d.category); }
+      for (const d of pool) if (chosen.length < p.stopCount && !chosen.includes(d)) chosen.push(d);
+      const picks = walkOrder(p.origin, chosen).map((d) => ({ d, reason: d.why ?? templateWhy(d, p.interests) }));
+      return { title: `Around ${p.origin.name.split(',')[0]}`, summary: 'Built from map data, not AI. Places are ranked by your interests and how close they are.', picks, source: 'map-data', note };
+    };
+    if (!pool.length) return mapData();
+    if (!(await aiAvailable())) return mapData('not_available');
+    try {
+      const res = await callFunction<{ result: { title: string; summary: string; stops: { place_id: string; reason: string }[] } }>('ai', {
+        task: 'plan_trip',
+        input: {
+          request: p.request.slice(0, 300),
+          origin: { name: p.origin.name, lat: +p.origin.lat.toFixed(3), lng: +p.origin.lng.toFixed(3) },
+          days: p.days, stop_count: p.stopCount, interests: p.interests,
+          candidates: pool.map((d) => ({
+            place_id: d.placeId, name: d.name, category: d.categoryLabel, lat: +d.lat.toFixed(3), lng: +d.lng.toFixed(3),
+            [getUnits() === 'km' ? 'distance_km' : 'distance_miles']: +kmToUnit(d.distanceKm).toFixed(1),
+            summary: d.summary?.slice(0, 240),
+            tags: Object.fromEntries(Object.entries(d.tags).filter(([k]) => !k.startsWith('name:') && !k.startsWith('addr:')).slice(0, 10)),
+          })),
+        },
+      });
+      const byId = new Map(pool.map((d) => [d.placeId, d]));
+      const picks = res.result.stops.flatMap((s) => { const d = byId.get(s.place_id); return d ? [{ d, reason: s.reason }] : []; }).slice(0, p.stopCount);
+      if (!picks.length) return mapData();
+      return { title: res.result.title || `Around ${p.origin.name.split(',')[0]}`, summary: res.result.summary, picks, source: 'ai' };
+    } catch (e) {
+      const code = await errorCode(e);
+      console.warn('AI plan failed; using map data', code ?? e);
+      return mapData(code === 'plan_limit' ? 'plan_limit' : code === 'ai_busy' ? 'busy' : 'not_available');
+    }
+  },
+};
+
+export const detourLabel =(d: Discovery) => `+${fmtMin(d.detourMin)} est.`;

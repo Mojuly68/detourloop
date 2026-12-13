@@ -14,7 +14,7 @@ import { useLocation } from '@/services/location';
 import { sizedThumb, type WikiSummary } from '@/services/photos';
 import { fmtKm } from '@/services/geo';
 import { color, radius, shadow, space } from '@/theme/tokens';
-import { Button, ErrorState, IconButton, IconTile, Pill, Press, SectionHeader, Skeleton, T, useToast } from '@/components/ui/primitives';
+import { Button, ErrorState, Icon, IconButton, IconTile, Pill, Press, SectionHeader, Skeleton, T, useToast } from '@/components/ui/primitives';
 import { CreditsLink, CreditsScope, Photo, WikiCard, useWiki } from '@/components/ui/media';
 import { PlaceSearch } from '@/components/ui/PlaceSearch';
 import { Sheet } from '@/components/ui/Sheet';
@@ -97,6 +97,17 @@ export default function Discover() {
         <View style={[{ marginHorizontal: space.xl, borderRadius: radius.pill, zIndex: 20 }, shadow.card]}>
           <PlaceSearch placeholder="Where do you want to go?" onPick={(p) => router.push({ pathname: '/plan', params: { to: p.name, toLat: String(p.lat), toLng: String(p.lng) } })} />
         </View>
+
+        {/* PLAN IT FOR ME */}
+        <Press onPress={() => router.push('/plan-ai')} accessibilityLabel="Plan it for me. Describe a trip and get a route of real places"
+          style={{ marginHorizontal: space.xl, marginTop: space.lg, flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg, borderRadius: radius.lg, backgroundColor: color.ocean }}>
+          <Icon name="sparkles" size={22} color={color.sand} />
+          <View style={{ flex: 1 }}>
+            <T v="bodyStrong" c={color.white}>Plan it for me</T>
+            <T v="micro" c="rgba(248,247,243,0.8)">Describe a trip in a sentence. Get a route of real places.</T>
+          </View>
+          <Icon name="chevron-forward" size={18} color={color.sand} />
+        </Press>
 
         {/* QUICK INTERESTS — outline icon tiles */}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: space.xl, gap: space.sm, paddingTop: space.xl }}>

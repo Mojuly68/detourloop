@@ -29,6 +29,7 @@ export default function RootLayout() {
                 <Stack.Screen name="(tabs)" />
                 <Stack.Screen name="welcome" options={{ animation: 'fade' }} />
                 <Stack.Screen name="plan" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+                <Stack.Screen name="plan-ai" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
                 <Stack.Screen name="paywall" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
                 <Stack.Screen name="trip/[id]" />
                 <Stack.Screen name="replay/[id]" />
