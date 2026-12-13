@@ -30,8 +30,8 @@ workflows:
         # RevenueCat public SDK key (Play Store app). Purchases only work in builds installed from Play;
         # in this sideloaded APK the paywall loads prices but Google refuses the purchase.
         EXPO_PUBLIC_REVENUECAT_ANDROID_KEY: goog_cGtzEgQmurRRnxoNrxwfGbCINrt
-      # groups:
-      #   - detourloop_public
+      groups:
+        - detourloop_public
     triggering:
       events:
         - push
@@ -74,6 +74,8 @@ workflows:
     environment:
       node: 22
       java: 17
+      groups:
+        - detourloop_public
       android_signing:
         - detourloop_upload
       vars:
@@ -125,8 +127,8 @@ workflows:
         XCODE_SCHEME: DetourLoop
         # RevenueCat public SDK key (App Store app in the DetoorLoop project). Public by design.
         EXPO_PUBLIC_REVENUECAT_IOS_KEY: appl_QPdpRZgpSKqrwcZpXezjonEAdxi
-      # groups:
-      #   - detourloop_public
+      groups:
+        - detourloop_public
     scripts:
       - name: Install dependencies
         script: npm ci
