@@ -14,7 +14,8 @@ export default function MapTest() {
     const { type, ...rest } = m ?? {};
     const body = typeof rest.msg === 'string' && Object.keys(rest).length === 1 ? rest.msg : JSON.stringify(rest);
     const line = `${((Date.now() - t0.current) / 1000).toFixed(1)}s ${type} ${body}`.slice(0, 220);
-    console.log('[maptest] ' + line);
+    // console.error: release builds only pass errors to the device log, which the simulator workflow saves.
+    console.error('[maptest] ' + line);
     setLines((l) => [...l.slice(-34), line]);
   }, []);
   return (

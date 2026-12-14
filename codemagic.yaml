@@ -191,7 +191,8 @@ workflows:
           mkdir -p maptest
           APP=$(find build/sim/Build/Products -maxdepth 2 -name '*.app' | head -n 1)
           echo "App: $APP"
-          UDID=$(xcrun simctl list devices available -j | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const d=JSON.parse(s).devices;for(const k of Object.keys(d).filter(k=>/iOS/.test(k)).sort().reverse()){const x=d[k].find(v=>/^iPhone/.test(v.name));if(x){console.log(x.udid);return}}})')
+          # A plain iPhone (one display), newest iOS runtime.
+          UDID=$(xcrun simctl list devices available -j | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const d=JSON.parse(s).devices;for(const k of Object.keys(d).filter(k=>/iOS/.test(k)).sort().reverse()){const x=d[k].find(v=>/^iPhone \d+ Pro$/.test(v.name))||d[k].find(v=>/^iPhone \d+$/.test(v.name));if(x){console.error(k+" "+x.name);console.log(x.udid);return}}})')
           echo "Simulator: $UDID"
           xcrun simctl boot "$UDID" || true
           xcrun simctl bootstatus "$UDID" -b
@@ -199,7 +200,8 @@ workflows:
           xcrun simctl spawn "$UDID" log stream --style compact --predicate 'eventMessage CONTAINS "[maptest]"' > maptest/device-log.txt 2>&1 &
           LOGPID=$!
           xcrun simctl launch "$UDID" com.detourloop.app
-          for t in 8 20 40 70; do sleep $(( t - ${prev:-0} )); prev=$t; xcrun simctl io "$UDID" screenshot "maptest/map-${t}s.png"; done
+          shot() { xcrun simctl io "$UDID" screenshot "$1" 2>/dev/null || xcrun simctl io "$UDID" screenshot --display=1 "$1" 2>/dev/null || xcrun simctl io "$UDID" screenshot --display=internal "$1" || true; }
+          for t in 8 20 40 70; do sleep $(( t - ${prev:-0} )); prev=$t; shot "maptest/map-${t}s.png"; done
           kill $LOGPID || true
           echo "----- map log -----"; cat maptest/device-log.txt | tail -n 120
     artifacts:
