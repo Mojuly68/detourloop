@@ -8,7 +8,8 @@ const WebView = RNWebView as any;
 import { config } from '@/services/config';
 import { MAPLIBRE_CSS, MAPLIBRE_JS, RUNTIME, type MapProps } from './runtime';
 
-export default function MapView({ style, onMarkerPress, onMapPress, ...props }: MapProps & { style?: StyleProp<ViewStyle>; onMarkerPress?: (id: string) => void; onMapPress?: () => void }) {
+export default function MapView({ style, onMarkerPress, onMapPress, onDebug, ...props }: MapProps & { style?: StyleProp<ViewStyle>; onMarkerPress?: (id: string) => void; onMapPress?: () => void; /** Map test mode: every message from the map page, plus page errors and engine stats. */ onDebug?: (m: any) => void }) {
+  const debug = useRef(!!onDebug).current;
   const ref = useRef<any>(null);
   const [ready, setReady] = useState(false);
   const [drawn, setDrawn] = useState(false);       // the map has actually painted
@@ -30,11 +31,13 @@ export default function MapView({ style, onMarkerPress, onMapPress, ...props }: 
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="${MAPLIBRE_CSS}">
 <style>html,body,#m{margin:0;height:100%;background:#EDE8DE}</style>
+${debug ? `<script>(function(){var p=function(o){try{window.ReactNativeWebView.postMessage(JSON.stringify(o))}catch(e){}};window.addEventListener('error',function(e){p({type:'jserror',msg:String(e.message||e.type)+' '+String((e.filename||(e.target&&(e.target.src||e.target.href))||'')).slice(-60)})},true);window.addEventListener('unhandledrejection',function(e){p({type:'jserror',msg:'rejection '+String(e.reason&&e.reason.message||e.reason).slice(0,120)})});var ce=console.error;console.error=function(){p({type:'console',msg:[].map.call(arguments,String).join(' ').slice(0,160)});ce.apply(console,arguments)};p({type:'page',msg:navigator.userAgent.slice(-60)+' origin '+location.origin})})();</script>` : ''}
 <script src="${MAPLIBRE_JS}"></script></head><body><div id="m"></div>
 <script>${RUNTIME}
 var emit=function(e){window.ReactNativeWebView.postMessage(JSON.stringify(e))};
 window.__map=createDetourMap(maplibregl,document.getElementById('m'),emit,${JSON.stringify(initial.current)});
 window.__update=function(p){window.__map.update(p)};
+${debug ? "setInterval(function(){try{emit(Object.assign({type:'stat'},window.__map.stats()))}catch(e){emit({type:'jserror',msg:'stats '+e.message})}},3000);" : ''}
 </script></body></html>`, []);
 
   const json = JSON.stringify(full);
@@ -46,8 +49,11 @@ window.__update=function(p){window.__map.update(p)};
   // with the phone's own networking (the same path that loads photos and weather) and hands it back as base64.
   // Only OpenFreeMap tile addresses are fetched; anything else is refused.
   const fetchForMap = async (id: number, url: string) => {
-    const reply = (b64: string, err?: string) =>
-      ref.current?.injectJavaScript(`window.__dlFetchDone&&window.__dlFetchDone(${Number(id)},${JSON.stringify(b64)},${err ? JSON.stringify(err) : 'null'});true;`);
+    const t0 = Date.now();
+    const reply = (b64: string, err?: string) => {
+      onDebug?.({ type: 'appfetch', msg: `${url.replace('https://tiles.openfreemap.org/', '').slice(-34)} ${err ? 'ERR ' + err : Math.round(b64.length * 0.75 / 1024) + 'KB'} ${Date.now() - t0}ms` });
+      return ref.current?.injectJavaScript(`window.__dlFetchDone&&window.__dlFetchDone(${Number(id)},${JSON.stringify(b64)},${err ? JSON.stringify(err) : 'null'});true;`);
+    };
     if (typeof url !== 'string' || !url.startsWith('https://tiles.openfreemap.org/')) { reply('', 'refused'); return; }
     const toB64 = (buf: ArrayBuffer) => {
       const bytes = new Uint8Array(buf);
@@ -81,6 +87,7 @@ window.__update=function(p){window.__map.update(p)};
         onMessage={(e: any) => {
           try {
             const m = JSON.parse(e.nativeEvent.data);
+            onDebug?.(m);
             if (m.type === 'ready') setReady(true);
             if (m.type === 'idle') setDrawn(true);
             if (m.type === 'maperror') { if (m.hard) setHard(m.msg); else setProblem(`Map: ${m.msg}`); }

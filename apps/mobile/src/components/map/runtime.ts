@@ -298,7 +298,17 @@ export const RUNTIME = String.raw`
         }
       },
       resize: function(){ map.resize(); },
-      destroy: function(){ map.remove(); }
+      destroy: function(){ map.remove(); },
+      // Diagnostics (map test mode only): what the engine has loaded and drawn right now.
+      stats: function(){
+        var c = map.getCanvas(), gl = null, r = '';
+        try { gl = c.getContext('webgl2') || c.getContext('webgl'); } catch(e) {}
+        try { var ext = gl && gl.getExtension('WEBGL_debug_renderer_info'); r = gl ? String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)).slice(0, 40) : 'no gl'; } catch(e) { r = 'gl err'; }
+        var feats = -1; try { feats = map.queryRenderedFeatures().length; } catch(e) {}
+        return { loaded: map.loaded(), style: map.isStyleLoaded(), tiles: map.areTilesLoaded(), feats: feats,
+          canvas: c.width + 'x' + c.height, css: c.clientWidth + 'x' + c.clientHeight, lost: !!(gl && gl.isContextLost && gl.isContextLost()),
+          gl: r, zoom: Math.round(map.getZoom() * 10) / 10 };
+      }
     };
   };
 })();

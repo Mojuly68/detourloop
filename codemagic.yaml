@@ -156,3 +156,52 @@ workflows:
         # For external testers: fill in TestFlight → Test Information in App Store Connect,
         # then set this to true to submit each build to beta review.
         submit_to_testflight: false
+
+  # Map test on an iPhone simulator (started by hand). Builds the app with EXPO_PUBLIC_MAP_TEST=1, which shows only
+  # the map with a live log of every request it makes, runs it in the iOS simulator, and saves screenshots plus the
+  # log as artifacts. No signing, nothing uploaded to Apple.
+  ios-map-sim:
+    name: DetourLoop · iOS map test (simulator)
+    max_build_duration: 45
+    instance_type: mac_mini_m2
+    working_directory: apps/mobile
+    environment:
+      node: 22
+      xcode: latest
+      cocoapods: default
+      vars:
+        EXPO_PUBLIC_MAP_TEST: "1"
+        EXPO_PUBLIC_SUPABASE_URL: https://guiyyrtagdbiovobfmuu.supabase.co
+        EXPO_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_lXqHl6RO9pQPvfw3ftYhTw_Xe-hXPJo
+    scripts:
+      - name: Install dependencies
+        script: npm ci
+      - name: Expo prebuild (generate ios/)
+        script: npx expo prebuild --platform ios --clean --no-install
+      - name: Install CocoaPods
+        script: cd ios && pod install
+      - name: Build for the simulator
+        script: |
+          set -o pipefail
+          xcodebuild -workspace ios/DetourLoop.xcworkspace -scheme DetourLoop -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim \
+            CODE_SIGNING_ALLOWED=NO build | tail -n 40
+      - name: Run the map in the simulator
+        script: |
+          mkdir -p maptest
+          APP=$(find build/sim/Build/Products -maxdepth 2 -name '*.app' | head -n 1)
+          echo "App: $APP"
+          UDID=$(xcrun simctl list devices available -j | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const d=JSON.parse(s).devices;for(const k of Object.keys(d).filter(k=>/iOS/.test(k)).sort().reverse()){const x=d[k].find(v=>/^iPhone/.test(v.name));if(x){console.log(x.udid);return}}})')
+          echo "Simulator: $UDID"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "$APP"
+          xcrun simctl spawn "$UDID" log stream --style compact --predicate 'eventMessage CONTAINS "[maptest]"' > maptest/device-log.txt 2>&1 &
+          LOGPID=$!
+          xcrun simctl launch "$UDID" com.detourloop.app
+          for t in 8 20 40 70; do sleep $(( t - ${prev:-0} )); prev=$t; xcrun simctl io "$UDID" screenshot "maptest/map-${t}s.png"; done
+          kill $LOGPID || true
+          echo "----- map log -----"; cat maptest/device-log.txt | tail -n 120
+    artifacts:
+      - apps/mobile/maptest/*
+      - maptest/*

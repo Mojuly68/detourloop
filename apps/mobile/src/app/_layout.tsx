@@ -12,10 +12,13 @@ import { isCloud } from '@/services/config';
 import { noteAppOpened } from '@/services/reviews';
 import { color } from '@/theme/tokens';
 import { Loading } from '@/components/ui/primitives';
+import MapTest from '@/components/map/MapTest';
 
 export default function RootLayout() {
   const [loaded] = useFonts({ Roboto_300Light, Roboto_300Light_Italic, Roboto_400Regular, Roboto_500Medium, Roboto_600SemiBold, Roboto_700Bold, Roboto_800ExtraBold, Roboto_900Black });
   if (!loaded) return <View style={{ flex: 1, backgroundColor: color.paper }}><Loading /></View>;
+  // Simulator map test (Codemagic workflow ios-map-sim only): the map alone, with its diagnostics.
+  if (process.env.EXPO_PUBLIC_MAP_TEST === '1') return <MapTest />;
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
