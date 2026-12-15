@@ -5,7 +5,6 @@ import { Press, T } from '@/components/ui/primitives';
 import { WebView as RNWebView } from 'react-native-webview';
 import { fetch as expoFetch } from 'expo/fetch';
 const WebView = RNWebView as any;
-import { config } from '@/services/config';
 import { MAPLIBRE_CSS, MAPLIBRE_JS, RUNTIME, type MapProps } from './runtime';
 
 export default function MapView({ style, onMarkerPress, onMapPress, onDebug, ...props }: MapProps & { style?: StyleProp<ViewStyle>; onMarkerPress?: (id: string) => void; onMapPress?: () => void; /** Map test mode: every message from the map page, plus page errors and engine stats. */ onDebug?: (m: any) => void }) {
@@ -24,7 +23,7 @@ export default function MapView({ style, onMarkerPress, onMapPress, onDebug, ...
     return () => clearTimeout(t);
   }, [attempt]);
   useEffect(() => { if (drawn) setProblem(null); }, [drawn]);
-  const full = { ...props, mapboxToken: config.mapboxToken };
+  const full = props;
   const initial = useRef(full);
 
   const html = useMemo(() => `<!doctype html><html><head>

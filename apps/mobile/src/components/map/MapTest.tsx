@@ -1,9 +1,10 @@
 // Map test mode (EXPO_PUBLIC_MAP_TEST=1, used only by the Codemagic simulator workflow `ios-map-sim`).
 // Shows the real MapView full screen on Richmond, California, with every message from the map page
 // written over it and to the device log, so a simulator screenshot shows exactly what the map did.
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import MapView from './MapView';
+import { config } from '@/services/config';
 
 const HERE = { lat: 37.9358, lng: -122.3478 };
 
@@ -18,6 +19,14 @@ export default function MapTest() {
     console.error('[maptest] ' + line);
     setLines((l) => [...l.slice(-34), line]);
   }, []);
+  // Is the Mapbox token in this build usable? (Routing and place search try it first.) Logs the answer, never the token.
+  useEffect(() => {
+    if (!config.mapboxToken) { onDebug({ type: 'mapbox', msg: 'no token in this build' }); return; }
+    const kind = config.mapboxToken.slice(0, 3);
+    fetch(`https://api.mapbox.com/directions/v5/mapbox/driving/-122.3478,37.9358;-122.2711,37.8044?overview=false&access_token=${config.mapboxToken}`)
+      .then(async (r) => onDebug({ type: 'mapbox', msg: `token ${kind}… directions HTTP ${r.status} ${(await r.text()).slice(0, 90)}` }))
+      .catch((e) => onDebug({ type: 'mapbox', msg: `token ${kind}… directions failed ${String(e?.message ?? e).slice(0, 60)}` }));
+  }, [onDebug]);
   return (
     <View style={{ flex: 1, backgroundColor: '#fff' }}>
       <MapView style={{ flex: 1 }} center={[HERE.lng, HERE.lat]} zoom={12} markers={[{ id: 'me', kind: 'me', lat: HERE.lat, lng: HERE.lng }]} onDebug={onDebug} />

@@ -173,6 +173,9 @@ workflows:
         EXPO_PUBLIC_MAP_TEST: "1"
         EXPO_PUBLIC_SUPABASE_URL: https://guiyyrtagdbiovobfmuu.supabase.co
         EXPO_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_lXqHl6RO9pQPvfw3ftYhTw_Xe-hXPJo
+      # Same variable group as the TestFlight build, so the simulator runs with the exact same settings.
+      groups:
+        - detourloop_public
     scripts:
       - name: Install dependencies
         script: npm ci

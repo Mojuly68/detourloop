@@ -31,7 +31,7 @@ export const links = {
 export const isCloud = Boolean(config.supabaseUrl && config.supabaseAnonKey);
 
 export const providers = {
-  map: config.mapboxToken ? 'Mapbox' : 'OpenFreeMap · OpenStreetMap',
+  map: 'OpenFreeMap · OpenStreetMap',
   routing: config.mapboxToken ? 'Mapbox Directions' : 'OSRM (public demo server)',
   geocoding: config.mapboxToken ? 'Mapbox Geocoding' : 'Photon (Komoot) · OpenStreetMap',
   places: 'OpenStreetMap (Overpass API)',

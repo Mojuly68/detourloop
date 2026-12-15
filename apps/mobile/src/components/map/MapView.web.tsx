@@ -1,7 +1,6 @@
 // Web map: loads MapLibre GL JS (UMD, pinned) once, then runs the shared runtime in a div.
 import React, { useEffect, useRef, useState } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
-import { config } from '@/services/config';
 import { color } from '@/theme/tokens';
 import { T } from '@/components/ui/primitives';
 import { MAPLIBRE_CSS, MAPLIBRE_JS, RUNTIME, type MapProps } from './runtime';
@@ -36,7 +35,7 @@ export default function MapView({ style, onMarkerPress, onMapPress, ...props }: 
   const handlers = useRef({ onMarkerPress, onMapPress });
   handlers.current = { onMarkerPress, onMapPress };
   const [err, setErr] = useState<string | null>(null);
-  const full = { ...props, mapboxToken: config.mapboxToken };
+  const full = props;
   const latest = useRef(full);
   latest.current = full;
 

@@ -1,6 +1,8 @@
 // One map runtime for web and native. It is plain JavaScript in a string so the exact same code
 // runs in the browser (web) and inside a WebView (iOS/Android). MapLibre GL JS draws the map;
-// tiles are Mapbox (with a public token) or OpenFreeMap (no key).
+// tiles are always OpenFreeMap (no key). A Mapbox token, if set, is only used for routing and place search:
+// the Mapbox raster map failed in every iOS build (Dec 2026) and has no fallback, while OpenFreeMap is proven
+// on the iOS simulator (workflow ios-map-sim).
 //
 // Why not @rnmapbox/maps? It needs a custom dev build and does not run on web. This runtime works
 // in Expo Go, on web and in production builds. Swapping in @rnmapbox/maps later only touches
@@ -35,7 +37,6 @@ export interface MapProps {
   progress?: number;
   /** Follow the head of the route while progress plays. */
   follow?: boolean;
-  mapboxToken?: string;
   interactive?: boolean;
 }
 
@@ -62,12 +63,7 @@ export const RUNTIME = String.raw`
 
   window.createDetourMap = function(maplibregl, el, emit, initial){
     var props = initial || {};
-    var token = props.mapboxToken;
-    var style = token ? {
-      version: 8,
-      sources: { base: { type:'raster', tileSize:512, tiles:['https://api.mapbox.com/styles/v1/mapbox/outdoors-v12/tiles/512/{z}/{x}/{y}@2x?access_token='+token], attribution:'© Mapbox © OpenStreetMap' } },
-      layers: [{ id:'base', type:'raster', source:'base' }]
-    } : 'https://tiles.openfreemap.org/styles/positron';
+    var style = 'https://tiles.openfreemap.org/styles/positron';
 
     if (maplibregl.supported && !maplibregl.supported({ failIfMajorPerformanceCaveat: false })) { emit({ type:'maperror', msg:'WebGL is not available in this web view' }); }
 
@@ -126,14 +122,14 @@ export const RUNTIME = String.raw`
         throw new Error(what(url) + ' ' + url.replace(OFM, '').slice(-36) + ': ' + msgOf(e));
       });
     }
-    if (!token && !window.__dlProto) { maplibregl.addProtocol('dlofm', loadOfm); window.__dlProto = true; }
+    if (!window.__dlProto) { maplibregl.addProtocol('dlofm', loadOfm); window.__dlProto = true; }
 
     var map = new maplibregl.Map({
       container: el, style: style, center: props.center || [-120.5, 36.6], zoom: props.zoom || 5,
       attributionControl: { compact: true }, interactive: props.interactive !== false, pitchWithRotate: false, dragRotate: false,
       // Every OpenFreeMap address (style, tile list, tiles, fonts, sprites) goes through loadOfm.
       transformRequest: function(url){
-        if (!token && url && url.indexOf(OFM) === 0) return { url: 'dlofm://' + url.slice(OFM.length) };
+        if (url && url.indexOf(OFM) === 0) return { url: 'dlofm://' + url.slice(OFM.length) };
         return undefined;
       }
     });
@@ -147,7 +143,6 @@ export const RUNTIME = String.raw`
     var lastSel = null;
 
     function tint(){
-      if (token) return;
       try {
         map.getStyle().layers.forEach(function(l){
           var id = l.id.toLowerCase();
@@ -268,7 +263,7 @@ export const RUNTIME = String.raw`
       setTimeout(function(){
         try {
           var n = map.queryRenderedFeatures().length;
-          if (n === 0 && !token) {
+          if (n === 0) {
             var c = map.getCanvas();
             emit({ type:'maperror', hard:true, msg: 'No map tiles drew. ' + (lastErr || 'No error reported.') + ' [canvas ' + c.width + 'x' + c.height + ', style ' + (map.isStyleLoaded() ? 'ok' : 'not loaded') + ', tiles ' + (map.areTilesLoaded() ? 'ok' : 'pending') + ']' });
           }
