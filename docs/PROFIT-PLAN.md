@@ -13,10 +13,10 @@ Written 12 Dec 2026. The app is free for everyone today (`PLUS_ON_SALE` is off).
 ## Phase 1: Affiliate links (earn with no paywall)
 - [ ] Sign up for partner programs: hotels (Booking.com or similar), tours (GetYourGuide, Viator, Tiqets), car rental.
 - [x] Trip page has a "Planning to stay or book?" card: stays (Booking.com) and tours (GetYourGuide or Viator), searched for the trip's place and dates. Built 13 Dec, not yet phone-tested. Ids come from `EXPO_PUBLIC_AFF_*` (see `.env.example`); with none set the links are plain and unlabelled.
-- [ ] Still to add: "Rent a car", and the same buttons on single stops.
+- [x] "Rent a car" on the trip card and "Tours near here" on each itinerary stop (17 Dec, branch v1.1, typechecks, not phone-tested). The car link appears only when `EXPO_PUBLIC_AFF_CARS_URL` is set (tracking URL from the programme you join, with `{place}` in it), because a plain car link earns nothing.
 - [x] Links and the card carry an "affiliate link" label plus a disclosure line when an id is set.
 - [ ] Update Privacy, Terms and the store listings to mention affiliate links, before turning any id on.
-- [ ] Track clicks so we can see which placements earn.
+- [x] Click tracking written (17 Dec): `trackAffiliateClick`, anonymous (partner, kind, screen only; plain links never counted), table `affiliate_clicks` in migration `20261217000000_affiliate_clicks.sql`. NOT applied. Needs the owner's OK, and the App Privacy and Data safety answers updated (product interaction, not linked, no tracking) before it ships.
 
 ## Phase 2: AI features (these justify a paid plan)
 - [x] **Plan it for me** (built 12 Dec, not yet deployed or phone-tested): a typed request ("a relaxed day out, 3 stops, a beach") becomes a real route built from real places. Headline feature.
@@ -53,3 +53,14 @@ Written 12 Dec 2026. The app is free for everyone today (`PLUS_ON_SALE` is off).
 - Delete the old email test account in Supabase.
 - Faroe Islands card shows a flag instead of a photo.
 - App Store Connect listing and Play listing are not finished.
+
+## 1.1 release: what only the owner can do (17 Dec 2026)
+Scope chosen 17 Dec: Plus + AI + affiliates, Plus stays $2.29 a month ($24 a year). Free-first launch is done; this is the profit version.
+- [ ] Join Booking.com, GetYourGuide or Viator (and a car-rental programme); give the public ids. They go in `EXPO_PUBLIC_AFF_*` (Codemagic group `detourloop_public`).
+- [ ] Owner OK to apply the migrations on the hosted Supabase (`20261208` AI limits, `20261212` plan-trip limits, `20261217` affiliate clicks).
+- [ ] Set the AI key in Supabase secrets and a hard monthly spending limit on the AI provider account, before any AI is on.
+- [ ] Open-Meteo commercial plan; paid or self-hosted Overpass, Photon and OSRM (Phase 0), before charging.
+- [ ] App Store Connect: App Review screenshot for `detourloop_annual` and `detourloop_monthly` (both "Missing Metadata"); Play base plans active; RevenueCat offering live.
+- [ ] Update Privacy, Terms, Support and both store listings (affiliate links, Plus, click counts), then App Privacy and Data safety. Site upload needs the owner's OK.
+- [ ] Then: `EXPO_PUBLIC_PLUS_ON_SALE=1` in the 1.1 build only.
+- Duo: the right-edge status strip overlap fix still needs one more probe run to read the real safe-area values on a Duo (see DUO-PLAN.md).

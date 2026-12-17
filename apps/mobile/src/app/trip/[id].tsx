@@ -2,7 +2,7 @@
 // that re-routes when stops change.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Linking, ScrollView, View, useWindowDimensions } from 'react-native';
-import { AFFILIATE_NOTE, bookingLinks, bookingPlace } from '@/services/affiliates';
+import { AFFILIATE_NOTE, bookingLinks, bookingPlace, stopLinks, trackAffiliateClick } from '@/services/affiliates';
 import { confirm } from '@/components/ui/confirm';
 import { router, useLocalSearchParams } from 'expo-router';
 import Animated, { FadeIn, FadeInUp, LinearTransition } from 'react-native-reanimated';
@@ -228,9 +228,9 @@ function BookingCard({ trip }: { trip: Trip }) {
       </View>
       <View style={{ gap: space.sm }}>
         {items.map((i) => (
-          <Press key={i.kind} onPress={() => Linking.openURL(i.url)} accessibilityRole="link" accessibilityLabel={`${i.label} on ${i.partner}${i.affiliate ? ', affiliate link' : ''}`}
+          <Press key={i.kind} onPress={() => { trackAffiliateClick(i, 'trip'); Linking.openURL(i.url); }} accessibilityRole="link" accessibilityLabel={`${i.label} on ${i.partner}${i.affiliate ? ', affiliate link' : ''}`}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingHorizontal: 14, borderRadius: 26, backgroundColor: color.white }}>
-            <Icon name={i.kind === 'stays' ? 'bed-outline' : 'ticket-outline'} size={22} color={color.ocean} />
+            <Icon name={i.kind === 'stays' ? 'bed-outline' : i.kind === 'cars' ? 'car-outline' : 'ticket-outline'} size={22} color={color.ocean} />
             <View style={{ flex: 1 }}>
               <T v="label" c={color.ocean}>{i.label}</T>
               <T v="micro" c={color.inkSoft}>{i.partner}{i.affiliate ? ' · affiliate link' : ''}</T>
@@ -267,11 +267,19 @@ function Itinerary({ trip, onMove, onRemove, onSkip, onDiscover }: { trip: Trip;
                 <Small icon={skipped ? 'arrow-undo-outline' : 'play-skip-forward-outline'} label={skipped ? `Restore ${s.name}` : `Skip ${s.name}`} onPress={() => onSkip(s.id, skipped)} />
                 <Small icon="trash-outline" label={`Remove ${s.name}`} onPress={() => confirm('Remove this stop?', s.name, 'Remove', () => onRemove(s.id))} />
               </View>
+              {skipped ? null : stopLinks(s, trip.destination?.name ?? trip.origin.name).map((l) => (
+                <Press key={l.kind} onPress={() => { trackAffiliateClick(l, 'stop'); Linking.openURL(l.url); }} accessibilityRole="link" accessibilityLabel={`${l.label} for ${s.name} on ${l.partner}${l.affiliate ? ', affiliate link' : ''}`}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 32, alignSelf: 'flex-start' }}>
+                  <Icon name="ticket-outline" size={15} color={color.teal} />
+                  <T v="micro" c={color.teal}>{l.label} · {l.partner}{l.affiliate ? ' · affiliate link' : ''}</T>
+                </Press>
+              ))}
             </Row>
           </Animated.View>
         );
       })}
       {trip.destination ? <Row dot="B" dotColor={color.teal} title={trip.destination.name} sub={trip.destination.context ?? 'Destination'} last /> : null}
+      {trip.stops.some((s) => s.status !== 'skipped' && stopLinks(s).some((l) => l.affiliate)) ? <T v="micro" c={color.gray} style={{ marginTop: space.md }}>{AFFILIATE_NOTE}</T> : null}
       {trip.route ? <T v="micro" c={color.gray} style={{ marginTop: space.lg }}>Route by {trip.route.source === 'osrm' ? 'OSRM (OpenStreetMap)' : trip.route.source === 'mapbox' ? 'Mapbox' : 'straight line (routing unavailable)'}. Visit times are estimates.</T> : null}
     </View>
   );

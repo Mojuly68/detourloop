@@ -2,15 +2,20 @@
 //   EXPO_PUBLIC_AFF_BOOKING_AID, EXPO_PUBLIC_AFF_GYG_PARTNER, EXPO_PUBLIC_AFF_VIATOR_PID
 // With no ID configured the link still works but is a plain search link and is NOT labelled as an affiliate link.
 // Rule: links are always labelled, never replace an in-app result, and never change what the app recommends.
-import type { Trip } from '@/data/types';
+import type { Stop, Trip } from '@/data/types';
+import { supabase } from './supabase';
 
 const env = {
   booking: process.env.EXPO_PUBLIC_AFF_BOOKING_AID?.trim() || undefined,
   gyg: process.env.EXPO_PUBLIC_AFF_GYG_PARTNER?.trim() || undefined,
   viator: process.env.EXPO_PUBLIC_AFF_VIATOR_PID?.trim() || undefined,
+  // Car rental: paste the tracking URL from the partner programme you join, with {place} where the search text goes,
+  // e.g. https://partner.example/cars?q={place}&aff=YOURID. Without it no car link is shown (a plain link earns nothing).
+  carsTemplate: process.env.EXPO_PUBLIC_AFF_CARS_URL?.trim() || undefined,
+  carsPartner: process.env.EXPO_PUBLIC_AFF_CARS_NAME?.trim() || 'Car rental partner',
 };
 
-export type AffiliateKind = 'stays' | 'tours';
+export type AffiliateKind = 'stays' | 'tours' | 'cars';
 export interface BookingLink { kind: AffiliateKind; partner: string; label: string; url: string; affiliate: boolean }
 
 const q = encodeURIComponent;
@@ -37,7 +42,30 @@ export function bookingLinks(trip: Trip): BookingLink[] {
   } else {
     out.push({ kind: 'tours', partner: 'GetYourGuide', label: 'Tours and activities', url: `https://www.getyourguide.com/s/?q=${q(place)}`, affiliate: false });
   }
+  if (env.carsTemplate && env.carsTemplate.includes('{place}')) {
+    out.push({ kind: 'cars', partner: env.carsPartner, label: 'Rent a car', url: env.carsTemplate.replace('{place}', q(place)), affiliate: true });
+  }
   return out;
+}
+
+/** Tours and activities near one stop. Same labelling rules as the trip card; null when the stop has no name. */
+export function stopLinks(stop: Pick<Stop, 'name'>, area?: string): BookingLink[] {
+  const name = stop.name?.trim();
+  if (!name) return [];
+  const text = area ? `${name} ${area}` : name;
+  if (env.gyg) return [{ kind: 'tours', partner: 'GetYourGuide', label: 'Tours near here', url: `https://www.getyourguide.com/s/?q=${q(text)}&partner_id=${q(env.gyg)}&utm_medium=online_publisher&utm_source=${q(env.gyg)}&cmp=detourloop-stop`, affiliate: true }];
+  if (env.viator) return [{ kind: 'tours', partner: 'Viator', label: 'Tours near here', url: `https://www.viator.com/searchResults/all?text=${q(text)}&pid=${q(env.viator)}&mcid=42383&medium=link&campaign=detourloop-stop`, affiliate: true }];
+  return [{ kind: 'tours', partner: 'GetYourGuide', label: 'Tours near here', url: `https://www.getyourguide.com/s/?q=${q(text)}`, affiliate: false }];
+}
+
+/**
+ * Count a tap on an affiliate-labelled link, so we can see which placements earn. Anonymous on purpose: only the partner,
+ * the kind and the screen are sent (no user id, no place name, no trip). Plain links are never counted. Fire and forget:
+ * a failure here must never get in the way of opening the link.
+ */
+export function trackAffiliateClick(link: Pick<BookingLink, 'partner' | 'kind' | 'affiliate'>, surface: 'trip' | 'stop') {
+  if (!link.affiliate || !supabase) return;
+  supabase.from('affiliate_clicks').insert({ partner: link.partner, kind: link.kind, surface }).then(() => undefined, () => undefined);
 }
 
 /** Disclosure shown next to the links, only when at least one of them earns the app a commission. */
