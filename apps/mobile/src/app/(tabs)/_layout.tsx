@@ -1,5 +1,5 @@
-import React from 'react';
-import { Redirect, Tabs } from 'expo-router';
+import React, { useEffect } from 'react';
+import { Redirect, Tabs, useRouter } from 'expo-router';
 import { useStore } from '@/state/store';
 import { Loading } from '@/components/ui/primitives';
 import { TabBar, type TabDef } from '@/components/ui/TabBar';
@@ -14,6 +14,16 @@ const TABS: TabDef[] = [
 
 export default function TabLayout() {
   const { ready, profile } = useStore();
+  const router = useRouter();
+  // Simulator probe only (Codemagic workflow ios-duo-sim sets EXPO_PUBLIC_DUO_TEST=1): visit each tab on a timer, so a
+  // screenshot run can see every screen without taps. Never set in the TestFlight or Play builds.
+  useEffect(() => {
+    if (process.env.EXPO_PUBLIC_DUO_TEST !== '1' || !ready || !profile) return;
+    const tour = ['/explore', '/replay', '/journeys', '/profile'];
+    const timers = tour.map((path, i) => setTimeout(() => router.navigate(path as any), (i + 1) * 12000));
+    return () => timers.forEach(clearTimeout);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, !!profile]);
   if (!ready) return <Loading label="Getting your journeys" />;
   if (!profile) return <Redirect href="/welcome" />;
   return (

@@ -267,13 +267,15 @@ workflows:
           xcrun simctl boot "$UDID" || true
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" "$APP"
+          # Grant permissions first so no system dialog (which cannot be tapped) covers the screens.
+          for svc in location photos camera; do xcrun simctl privacy "$UDID" grant $svc com.detourloop.app || true; done
           xcrun simctl launch "$UDID" com.detourloop.app
           echo "== displays =="; xcrun simctl io "$UDID" enumerate 2>&1 | tee duo/displays.txt || true
-          shot() { xcrun simctl io "$UDID" screenshot --display=1 "duo/$1.png" 2>&1 || true; }
-          sleep 25; shot 01-home
-          for r in explore replay journeys profile; do
-            xcrun simctl openurl "$UDID" "detourloop:///$r" || true
-            sleep 8; shot "02-$r"
+          # The app visits Explore, Replay, Journeys, Profile itself, 12 s apart (EXPO_PUBLIC_DUO_TEST).
+          sleep 15
+          for n in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18; do
+            xcrun simctl io "$UDID" screenshot --display=1 "duo/tour-$n.png" 2>&1 || true
+            sleep 5
           done
     artifacts:
       - apps/mobile/duo/*
