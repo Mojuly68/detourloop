@@ -210,3 +210,69 @@ workflows:
     artifacts:
       - apps/mobile/maptest/*
       - maptest/*
+
+  # iPhone Duo probe (started by hand). Step 1 only lists what this Xcode image offers (Duo device types, simctl
+  # options for fold poses) and stops with a clear message if there is no Duo simulator, before the long build.
+  # Then it builds the real app for the simulator, boots a Duo, and saves screenshots. No signing, nothing uploaded.
+  ios-duo-sim:
+    name: DetourLoop · iPhone Duo simulator probe
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    working_directory: apps/mobile
+    environment:
+      node: 22
+      xcode: latest
+      cocoapods: default
+      vars:
+        EXPO_PUBLIC_SUPABASE_URL: https://guiyyrtagdbiovobfmuu.supabase.co
+        EXPO_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_lXqHl6RO9pQPvfw3ftYhTw_Xe-hXPJo
+      groups:
+        - detourloop_public
+    scripts:
+      - name: Probe - Duo simulator and fold options
+        script: |
+          mkdir -p duo
+          {
+            echo "== xcodebuild =="; xcodebuild -version
+            echo "== device types with Duo/fold =="; xcrun simctl list devicetypes | grep -iE "duo|fold" || echo "(none)"
+            echo "== available devices with Duo =="; xcrun simctl list devices available | grep -iE "duo" || echo "(none)"
+            echo "== simctl help (pose-related lines) =="; xcrun simctl help 2>&1 | grep -iE "fold|pose|posture|hinge|open|close" || echo "(none)"
+            echo "== simctl help (full) =="; xcrun simctl help 2>&1
+            echo "== simctl ui help =="; xcrun simctl ui help 2>&1 || true
+          } > duo/probe.txt 2>&1
+          cat duo/probe.txt
+          if ! xcrun simctl list devices available | grep -qi "duo"; then
+            echo "STOP: no iPhone Duo simulator on this Xcode image. Nothing was built."
+            exit 1
+          fi
+      - name: Install dependencies
+        script: npm ci
+      - name: Expo prebuild (generate ios/)
+        script: npx expo prebuild --platform ios --clean --no-install
+      - name: Install CocoaPods
+        script: cd ios && pod install
+      - name: Build for the simulator
+        script: |
+          set -o pipefail
+          xcodebuild -workspace ios/DetourLoop.xcworkspace -scheme DetourLoop -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim \
+            CODE_SIGNING_ALLOWED=NO build | tail -n 40
+      - name: Run on the Duo simulator
+        script: |
+          APP=$(find build/sim/Build/Products -maxdepth 2 -name '*.app' | head -n 1)
+          echo "App: $APP"
+          UDID=$(xcrun simctl list devices available | grep -i "duo" | head -n 1 | grep -oE '[0-9A-F]{8}-([0-9A-F]{4}-){3}[0-9A-F]{12}')
+          echo "Simulator: $UDID"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "$APP"
+          xcrun simctl launch "$UDID" com.detourloop.app
+          echo "== displays =="; xcrun simctl io "$UDID" enumerate 2>&1 | tee duo/displays.txt || true
+          sleep 15
+          xcrun simctl io "$UDID" screenshot duo/duo-default-15s.png || true
+          for d in 1 2; do xcrun simctl io "$UDID" screenshot --display=$d duo/duo-display$d.png 2>/dev/null || true; done
+          sleep 20
+          xcrun simctl io "$UDID" screenshot duo/duo-default-35s.png || true
+    artifacts:
+      - apps/mobile/duo/*
+      - duo/*
