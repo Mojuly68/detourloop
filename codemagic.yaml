@@ -224,6 +224,7 @@ workflows:
       xcode: latest
       cocoapods: default
       vars:
+        EXPO_PUBLIC_DUO_TEST: "1"
         EXPO_PUBLIC_SUPABASE_URL: https://guiyyrtagdbiovobfmuu.supabase.co
         EXPO_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_lXqHl6RO9pQPvfw3ftYhTw_Xe-hXPJo
       groups:
@@ -268,11 +269,12 @@ workflows:
           xcrun simctl install "$UDID" "$APP"
           xcrun simctl launch "$UDID" com.detourloop.app
           echo "== displays =="; xcrun simctl io "$UDID" enumerate 2>&1 | tee duo/displays.txt || true
-          sleep 15
-          xcrun simctl io "$UDID" screenshot duo/duo-default-15s.png || true
-          for d in 1 2; do xcrun simctl io "$UDID" screenshot --display=$d duo/duo-display$d.png 2>/dev/null || true; done
-          sleep 20
-          xcrun simctl io "$UDID" screenshot duo/duo-default-35s.png || true
+          shot() { xcrun simctl io "$UDID" screenshot --display=1 "duo/$1.png" 2>&1 || true; }
+          sleep 25; shot 01-home
+          for r in explore replay journeys profile; do
+            xcrun simctl openurl "$UDID" "detourloop:///$r" || true
+            sleep 8; shot "02-$r"
+          done
     artifacts:
       - apps/mobile/duo/*
       - duo/*

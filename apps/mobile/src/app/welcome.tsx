@@ -51,6 +51,11 @@ export default function Welcome() {
     }
   }
 
+  // Simulator probe only (Codemagic workflow ios-duo-sim sets EXPO_PUBLIC_DUO_TEST=1): run the normal guest flow once, so a
+  // screenshot run gets past this screen. Never set in the TestFlight or Play builds.
+  useEffect(() => { if (process.env.EXPO_PUBLIC_DUO_TEST === '1') finish(); // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   async function signInWithApple() {
     setErr(null);
     setBusy(true);
