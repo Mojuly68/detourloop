@@ -230,10 +230,11 @@ function BookingCard({ trip }: { trip: Trip }) {
         {items.map((i) => (
           <Press key={i.kind} onPress={() => { trackAffiliateClick(i, 'trip'); Linking.openURL(i.url); }} accessibilityRole="link" accessibilityLabel={`${i.label} on ${i.partner}${i.affiliate ? ', affiliate link' : ''}`}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingHorizontal: 14, borderRadius: 26, backgroundColor: color.white }}>
-            <Icon name={i.kind === 'stays' ? 'bed-outline' : i.kind === 'cars' ? 'car-outline' : 'ticket-outline'} size={22} color={color.ocean} />
+            <Icon name={i.kind === 'stays' ? 'bed-outline' : i.kind === 'cars' ? 'car-outline' : i.kind === 'esim' ? 'cellular-outline' : 'ticket-outline'} size={22} color={color.ocean} />
             <View style={{ flex: 1 }}>
               <T v="label" c={color.ocean}>{i.label}</T>
               <T v="micro" c={color.inkSoft}>{i.partner}{i.affiliate ? ' · affiliate link' : ''}</T>
+              {i.note ? <T v="micro" c={color.teal}>{i.note}</T> : null}
             </View>
             <Icon name="open-outline" size={18} color={color.ocean} />
           </Press>

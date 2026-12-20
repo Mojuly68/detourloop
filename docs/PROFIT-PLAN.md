@@ -63,4 +63,5 @@ Scope chosen 17 Dec: Plus + AI + affiliates, Plus stays $2.29 a month ($24 a yea
 - [ ] App Store Connect: App Review screenshot for `detourloop_annual` and `detourloop_monthly` (both "Missing Metadata"); Play base plans active; RevenueCat offering live.
 - [ ] Update Privacy, Terms, Support and both store listings (affiliate links, Plus, click counts), then App Privacy and Data safety. Site upload needs the owner's OK.
 - [ ] Then: `EXPO_PUBLIC_PLUS_ON_SALE=1` in the 1.1 build only.
+- [ ] Simbye eSIM (Awin, joined 20 Dec 2026, 20% group): set `EXPO_PUBLIC_AFF_ESIM_URL` to the Awin tracking link. Code STUDIOVEKTOR15 (15% off eSIMs only) may be shown in the app only after Simbye confirms the voucher in Awin. No prices or "free" claims, no phone-number copy.
 - Duo: the right-edge status strip overlap fix still needs one more probe run to read the real safe-area values on a Duo (see DUO-PLAN.md).

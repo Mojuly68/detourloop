@@ -12,11 +12,16 @@ const env = {
   // Car rental: paste the tracking URL from the partner programme you join, with {place} where the search text goes,
   // e.g. https://partner.example/cars?q={place}&aff=YOURID. Without it no car link is shown (a plain link earns nothing).
   carsTemplate: process.env.EXPO_PUBLIC_AFF_CARS_URL?.trim() || undefined,
+  // Travel eSIM (Simbye via Awin): paste the full Awin tracking link; it is used as is. No link, no button.
+  esimUrl: process.env.EXPO_PUBLIC_AFF_ESIM_URL?.trim() || undefined,
   carsPartner: process.env.EXPO_PUBLIC_AFF_CARS_NAME?.trim() || 'Car rental partner',
 };
 
-export type AffiliateKind = 'stays' | 'tours' | 'cars';
-export interface BookingLink { kind: AffiliateKind; partner: string; label: string; url: string; affiliate: boolean }
+// Code issued by Simbye on Awin (confirmed live 20 Dec 2026). eSIMs only, so the wording says so. No prices, no "free".
+const ESIM_CODE_NOTE = 'Use code STUDIOVEKTOR15 for 15% off eSIMs at checkout';
+
+export type AffiliateKind = 'stays' | 'tours' | 'cars' | 'esim';
+export interface BookingLink { kind: AffiliateKind; partner: string; label: string; url: string; affiliate: boolean; note?: string }
 
 const q = encodeURIComponent;
 
@@ -44,6 +49,10 @@ export function bookingLinks(trip: Trip): BookingLink[] {
   }
   if (env.carsTemplate && env.carsTemplate.includes('{place}')) {
     out.push({ kind: 'cars', partner: env.carsPartner, label: 'Rent a car', url: env.carsTemplate.replace('{place}', q(place)), affiliate: true });
+  }
+  // Simbye rules: no prices or "free" claims, no phone-number copy, labelled as an affiliate link.
+  if (env.esimUrl && /^https:\/\//.test(env.esimUrl)) {
+    out.push({ kind: 'esim', partner: 'Simbye', label: 'Get a travel eSIM', url: env.esimUrl, affiliate: true, note: ESIM_CODE_NOTE });
   }
   return out;
 }
