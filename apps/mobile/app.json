@@ -3,7 +3,7 @@
     "name": "DetourLoop",
     "slug": "detourloop",
     "scheme": "detourloop",
-    "version": "0.1.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
