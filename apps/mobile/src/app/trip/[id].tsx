@@ -1,7 +1,14 @@
 // Trip planner — the DetourLoop discovery engine: real route, real places along it, an itinerary
 // that re-routes when stops change.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Linking, ScrollView, View, useWindowDimensions } from 'react-native';
+import { Image, Linking, ScrollView, View, useWindowDimensions } from 'react-native';
+
+const SIMBYE_LOGO = require('../../../assets/partners/simbye.png');
+function PartnerLogo({ partner, size }: { partner: string; size: number }) {
+  return partner === 'Simbye'
+    ? <Image source={SIMBYE_LOGO} accessibilityIgnoresInvertColors style={{ width: size, height: size, borderRadius: size * 0.22 }} />
+    : <Icon name="open-outline" size={size - 8} color={color.white} />;
+}
 import { AFFILIATE_NOTE, bookingLinks, bookingPlace, stopLinks, trackAffiliateClick } from '@/services/affiliates';
 import { confirm } from '@/components/ui/confirm';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -30,7 +37,7 @@ export default function TripScreen() {
   const { height } = useWindowDimensions();
   const toast = useToast();
 
-  const [tab, setTab] = useState<'discover' | 'itinerary'>('discover');
+  const [tab, setTab] = useState<'discover' | 'itinerary' | 'book'>('discover');
   const [list, setList] = useState<Discovery[] | null>(null);
   const [aiSource, setAiSource] = useState<'ai' | 'map-data'>('map-data');
   const [err, setErr] = useState<string | null>(null);
@@ -69,6 +76,8 @@ export default function TripScreen() {
     return <View style={{ flex: 1, paddingTop: insets.top + 40 }}><EmptyState icon="map-outline" title="Trip not found" body="It may have been deleted." action="Back to Discover" onAction={() => router.replace('/')} /></View>;
   }
 
+  const bookItems = bookingLinks(trip);
+  const esimItem = bookItems.find((i) => i.kind === 'esim');
   const activeStops = trip.stops.filter((s) => s.status !== 'skipped');
   const visitMin = activeStops.reduce((a, s) => a + (s.visitMin ?? 0), 0);
   const cats = categoriesFor(trip.interests).map((c) => c.key);
@@ -139,13 +148,24 @@ export default function TripScreen() {
               {activeStops.length ? <T v="small" c={color.inkSoft}>{activeStops.length} stops · ~{fmtMin(visitMin)} visiting (est.)</T> : null}
             </View>
             {trip.route?.source === 'straight-line' ? <Pill tone="warn" icon="warning-outline" label="Routing service unavailable — showing a straight line" style={{ marginTop: 6 }} /> : null}
+            {esimItem ? (
+              <Press onPress={() => setTab('book')} accessibilityRole="button" accessibilityLabel={`${esimItem.label}, ${esimItem.partner} affiliate link. Opens the Book tab`}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: space.md, minHeight: 44, paddingHorizontal: 12, borderRadius: radius.lg, backgroundColor: color.ocean }}>
+                <PartnerLogo partner={esimItem.partner} size={28} />
+                <View style={{ flex: 1 }}>
+                  <T v="micro" c={color.white} style={{ fontWeight: '600' }}>{esimItem.label}</T>
+                  <T v="micro" c={color.sand}>Code STUDIOVEKTOR15 · {esimItem.partner} · affiliate link</T>
+                </View>
+                <Icon name="chevron-forward" size={18} color={color.white} />
+              </Press>
+            ) : null}
           </View>
 
           <View style={{ backgroundColor: color.white, paddingHorizontal: space.xl, paddingVertical: space.md }}>
             <View style={{ flexDirection: 'row', backgroundColor: color.cream, borderRadius: radius.pill, padding: 4 }}>
-              {(['discover', 'itinerary'] as const).map((k) => (
+              {(bookItems.length ? ['discover', 'itinerary', 'book'] as const : ['discover', 'itinerary'] as const).map((k) => (
                 <Press key={k} onPress={() => setTab(k)} accessibilityRole="tab" accessibilityState={{ selected: tab === k }} style={{ flex: 1, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: tab === k ? color.ocean : 'transparent' }}>
-                  <T v="label" c={tab === k ? color.white : color.charcoal}>{k === 'discover' ? `Discoveries${list ? ` · ${shown.length}` : ''}` : `Itinerary · ${activeStops.length}`}</T>
+                  <T v="label" numberOfLines={1} c={tab === k ? color.white : color.charcoal}>{k === 'discover' ? `Discover${list ? ` · ${shown.length}` : ''}` : k === 'itinerary' ? `Itinerary · ${activeStops.length}` : 'Book'}</T>
                 </Press>
               ))}
             </View>
@@ -187,6 +207,8 @@ export default function TripScreen() {
                 </View>
               )}
             </View>
+          ) : tab === 'book' ? (
+            <BookTab trip={trip} items={bookItems} />
           ) : (
             <Itinerary trip={trip}
               onMove={(sid, dir) => { setRouting(true); moveStop(trip, sid, dir).finally(() => setRouting(false)); }}
@@ -195,7 +217,6 @@ export default function TripScreen() {
               onDiscover={() => setTab('discover')}
             />
           )}
-          <BookingCard trip={trip} />
           <CreditsLink style={{ marginHorizontal: space.xl }} />
         </ScrollView>
       </View>
@@ -215,32 +236,41 @@ export default function TripScreen() {
   );
 }
 
-/** Labelled booking links for the trip's area. Affiliate links carry a disclosure; they never alter the suggestions above. */
-function BookingCard({ trip }: { trip: Trip }) {
-  const items = bookingLinks(trip);
-  if (!items.length) return null;
-  const anyAffiliate = items.some((i) => i.affiliate);
+/** The Book tab: the eSIM card first, then one small tile per other approved partner. Every link here earns, so all carry the disclosure. */
+function BookTab({ trip, items }: { trip: Trip; items: ReturnType<typeof bookingLinks> }) {
+  const esim = items.find((i) => i.kind === 'esim');
+  const others = items.filter((i) => i.kind !== 'esim');
+  const open = (i: (typeof items)[number], surface: 'trip' | 'stop' = 'trip') => { trackAffiliateClick(i, surface); Linking.openURL(i.url); };
   return (
-    <View style={{ marginHorizontal: space.xl, marginTop: space.xl, padding: space.lg, borderRadius: radius.lg, backgroundColor: color.ocean, gap: space.md }}>
-      <View>
-        <T v="kicker" c={color.sand}>Planning to stay or book?</T>
-        <T v="h3" c={color.white}>Around {bookingPlace(trip)}</T>
-      </View>
-      <View style={{ gap: space.sm }}>
-        {items.map((i) => (
-          <Press key={i.kind} onPress={() => { trackAffiliateClick(i, 'trip'); Linking.openURL(i.url); }} accessibilityRole="link" accessibilityLabel={`${i.label} on ${i.partner}${i.affiliate ? ', affiliate link' : ''}`}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingHorizontal: 14, borderRadius: 26, backgroundColor: color.white }}>
-            <Icon name={i.kind === 'stays' ? 'bed-outline' : i.kind === 'cars' ? 'car-outline' : i.kind === 'esim' ? 'cellular-outline' : 'ticket-outline'} size={22} color={color.ocean} />
+    <View style={{ paddingHorizontal: space.xl, gap: space.md }}>
+      <T v="kicker" c={color.teal}>Book for {bookingPlace(trip)}</T>
+      {esim ? (
+        <Press onPress={() => open(esim)} accessibilityRole="link" accessibilityLabel={`${esim.label} on ${esim.partner}, affiliate link`}
+          style={{ padding: space.lg, borderRadius: radius.lg, backgroundColor: color.ocean, gap: 6 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <PartnerLogo partner={esim.partner} size={36} />
             <View style={{ flex: 1 }}>
-              <T v="label" c={color.ocean}>{i.label}</T>
-              <T v="micro" c={color.inkSoft}>{i.partner}{i.affiliate ? ' · affiliate link' : ''}</T>
-              {i.note ? <T v="micro" c={color.teal}>{i.note}</T> : null}
+              <T v="label" c={color.white}>{esim.label}</T>
+              <T v="micro" c={color.sand}>{esim.partner} · affiliate link</T>
             </View>
-            <Icon name="open-outline" size={18} color={color.ocean} />
-          </Press>
-        ))}
-      </View>
-      {anyAffiliate ? <T v="micro" c={color.sand}>{AFFILIATE_NOTE}</T> : null}
+            <Icon name="open-outline" size={18} color={color.white} />
+          </View>
+          {esim.note ? <T v="micro" c={color.white}>{esim.note}</T> : null}
+        </Press>
+      ) : null}
+      {others.length ? (
+        <View style={{ flexDirection: 'row', gap: space.sm }}>
+          {others.map((i) => (
+            <Press key={i.kind} onPress={() => open(i)} accessibilityRole="link" accessibilityLabel={`${i.label} on ${i.partner}, affiliate link`}
+              style={{ flex: 1, minHeight: 84, padding: space.md, borderRadius: radius.lg, backgroundColor: color.cream, alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+              <Icon name={i.kind === 'stays' ? 'bed-outline' : i.kind === 'cars' ? 'car-outline' : 'ticket-outline'} size={24} color={color.ocean} />
+              <T v="label" c={color.ocean} numberOfLines={1}>{i.kind === 'stays' ? 'Stay' : i.kind === 'cars' ? 'Car' : 'Tours'}</T>
+              <T v="micro" c={color.inkSoft} numberOfLines={1}>{i.partner}</T>
+            </Press>
+          ))}
+        </View>
+      ) : null}
+      <T v="micro" c={color.gray}>{AFFILIATE_NOTE}</T>
     </View>
   );
 }

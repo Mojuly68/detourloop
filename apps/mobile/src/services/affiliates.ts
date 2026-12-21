@@ -38,14 +38,13 @@ export function bookingLinks(trip: Trip): BookingLink[] {
   let stays = `https://www.booking.com/searchresults.html?ss=${q(place)}`;
   if (trip.startDate && trip.endDate && trip.endDate > trip.startDate) stays += `&checkin=${trip.startDate}&checkout=${trip.endDate}`;
   if (env.booking) stays += `&aid=${q(env.booking)}&label=detourloop-trip`;
-  out.push({ kind: 'stays', partner: 'Booking.com', label: 'Find a place to stay', url: stays, affiliate: !!env.booking });
+  // Only links that earn are shown: a partner appears once its id is set (after approval).
+  if (env.booking) out.push({ kind: 'stays', partner: 'Booking.com', label: 'Find a place to stay', url: stays, affiliate: true });
 
   if (env.gyg) {
     out.push({ kind: 'tours', partner: 'GetYourGuide', label: 'Tours and activities', url: `https://www.getyourguide.com/s/?q=${q(place)}&partner_id=${q(env.gyg)}&utm_medium=online_publisher&utm_source=${q(env.gyg)}&cmp=detourloop-trip`, affiliate: true });
   } else if (env.viator) {
     out.push({ kind: 'tours', partner: 'Viator', label: 'Tours and activities', url: `https://www.viator.com/searchResults/all?text=${q(place)}&pid=${q(env.viator)}&mcid=42383&medium=link&campaign=detourloop-trip`, affiliate: true });
-  } else {
-    out.push({ kind: 'tours', partner: 'GetYourGuide', label: 'Tours and activities', url: `https://www.getyourguide.com/s/?q=${q(place)}`, affiliate: false });
   }
   if (env.carsTemplate && env.carsTemplate.includes('{place}')) {
     out.push({ kind: 'cars', partner: env.carsPartner, label: 'Rent a car', url: env.carsTemplate.replace('{place}', q(place)), affiliate: true });
@@ -64,7 +63,7 @@ export function stopLinks(stop: Pick<Stop, 'name'>, area?: string): BookingLink[
   const text = area ? `${name} ${area}` : name;
   if (env.gyg) return [{ kind: 'tours', partner: 'GetYourGuide', label: 'Tours near here', url: `https://www.getyourguide.com/s/?q=${q(text)}&partner_id=${q(env.gyg)}&utm_medium=online_publisher&utm_source=${q(env.gyg)}&cmp=detourloop-stop`, affiliate: true }];
   if (env.viator) return [{ kind: 'tours', partner: 'Viator', label: 'Tours near here', url: `https://www.viator.com/searchResults/all?text=${q(text)}&pid=${q(env.viator)}&mcid=42383&medium=link&campaign=detourloop-stop`, affiliate: true }];
-  return [{ kind: 'tours', partner: 'GetYourGuide', label: 'Tours near here', url: `https://www.getyourguide.com/s/?q=${q(text)}`, affiliate: false }];
+  return [];
 }
 
 /**
