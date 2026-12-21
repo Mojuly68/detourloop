@@ -6,7 +6,7 @@ create table if not exists public.affiliate_clicks (
   id bigint generated always as identity primary key,
   created_at timestamptz not null default now(),
   partner text not null check (char_length(partner) between 1 and 60),
-  kind text not null check (kind in ('stays', 'tours', 'cars', 'esim')),
+  kind text not null check (kind in ('stays', 'tours', 'cars')),
   surface text not null check (surface in ('trip', 'stop'))
 );
 
