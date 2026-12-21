@@ -7,12 +7,12 @@ import { Icon, Press, T } from '@/components/ui/primitives';
 
 const LOGO = require('../../../assets/partners/simbye.png');
 
-export function EsimBanner({ surface, style }: { surface?: 'trip'; style?: StyleProp<ViewStyle> }) {
+export function EsimBanner({ surface, style }: { surface: 'trip' | 'home'; style?: StyleProp<ViewStyle> }) {
   const link = esimLink();
   if (!link) return null;
   return (
     <View style={style}>
-      <Press onPress={() => { if (surface) trackAffiliateClick(link, surface); Linking.openURL(link.url); }}
+      <Press onPress={() => { trackAffiliateClick(link, surface); Linking.openURL(link.url); }}
         accessibilityRole="link" accessibilityLabel={`${link.label} on ${link.partner}, affiliate link. Code STUDIOVEKTOR15 for 15% off eSIMs`}
         style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 56, paddingHorizontal: space.md, borderRadius: radius.lg, backgroundColor: color.ocean }}>
         <Image source={LOGO} accessibilityIgnoresInvertColors style={{ width: 36, height: 36, borderRadius: 8 }} />

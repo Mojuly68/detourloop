@@ -76,7 +76,7 @@ export function stopLinks(stop: Pick<Stop, 'name'>, area?: string): BookingLink[
  * the kind and the screen are sent (no user id, no place name, no trip). Plain links are never counted. Fire and forget:
  * a failure here must never get in the way of opening the link.
  */
-export function trackAffiliateClick(link: Pick<BookingLink, 'partner' | 'kind' | 'affiliate'>, surface: 'trip' | 'stop') {
+export function trackAffiliateClick(link: Pick<BookingLink, 'partner' | 'kind' | 'affiliate'>, surface: 'trip' | 'stop' | 'home') {
   if (!link.affiliate || !supabase) return;
   supabase.from('affiliate_clicks').insert({ partner: link.partner, kind: link.kind, surface }).then(() => undefined, () => undefined);
 }

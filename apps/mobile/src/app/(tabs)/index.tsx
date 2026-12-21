@@ -111,7 +111,7 @@ export default function Discover() {
         </Press>
 
         {/* TRAVEL eSIM — one tap to Simbye (affiliate, labelled) */}
-        <EsimBanner style={{ marginHorizontal: space.xl, marginTop: space.lg }} />
+        <EsimBanner surface="home" style={{ marginHorizontal: space.xl, marginTop: space.lg }} />
 
         {/* QUICK INTERESTS — outline icon tiles */}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: space.xl, gap: space.sm, paddingTop: space.xl }}>
