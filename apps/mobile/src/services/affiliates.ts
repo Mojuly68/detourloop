@@ -49,11 +49,16 @@ export function bookingLinks(trip: Trip): BookingLink[] {
   if (env.carsTemplate && env.carsTemplate.includes('{place}')) {
     out.push({ kind: 'cars', partner: env.carsPartner, label: 'Rent a car', url: env.carsTemplate.replace('{place}', q(place)), affiliate: true });
   }
-  // Simbye rules: no prices or "free" claims, no phone-number copy, labelled as an affiliate link.
-  if (env.esimUrl && /^https:\/\//.test(env.esimUrl)) {
-    out.push({ kind: 'esim', partner: 'Simbye', label: 'Get a travel eSIM', url: env.esimUrl, affiliate: true, note: ESIM_CODE_NOTE });
-  }
+  const esim = esimLink();
+  if (esim) out.push(esim);
   return out;
+}
+
+/** The Simbye eSIM link. Not tied to a trip, so the home screen can show it too. Null until EXPO_PUBLIC_AFF_ESIM_URL is set. */
+export function esimLink(): BookingLink | null {
+  // Simbye rules: no prices or "free" claims, no phone-number copy, labelled as an affiliate link.
+  if (!env.esimUrl || !/^https:\/\//.test(env.esimUrl)) return null;
+  return { kind: 'esim', partner: 'Simbye', label: 'Get a travel eSIM', url: env.esimUrl, affiliate: true, note: ESIM_CODE_NOTE };
 }
 
 /** Tours and activities near one stop. Same labelling rules as the trip card; null when the stop has no name. */

@@ -20,6 +20,7 @@ import { PlaceSearch } from '@/components/ui/PlaceSearch';
 import { Sheet } from '@/components/ui/Sheet';
 import { ModeBanner } from '@/components/ui/ModeBanner';
 import { TripCard } from '@/components/ui/TripCard';
+import { EsimBanner } from '@/components/ui/EsimBanner';
 
 const QUICK: { icon: string; label: string; interests: string[] }[] = [
   { icon: 'sunny-outline', label: 'Beaches', interests: ['beaches', 'surfing'] },
@@ -108,6 +109,9 @@ export default function Discover() {
           </View>
           <Icon name="chevron-forward" size={18} color={color.sand} />
         </Press>
+
+        {/* TRAVEL eSIM — one tap to Simbye (affiliate, labelled) */}
+        <EsimBanner style={{ marginHorizontal: space.xl, marginTop: space.lg }} />
 
         {/* QUICK INTERESTS — outline icon tiles */}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: space.xl, gap: space.sm, paddingTop: space.xl }}>
