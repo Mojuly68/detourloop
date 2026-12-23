@@ -83,6 +83,8 @@ workflows:
         EXPO_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_lXqHl6RO9pQPvfw3ftYhTw_Xe-hXPJo
         # RevenueCat public SDK key for the Google Play app (DetoorLoop project). Public by design.
         EXPO_PUBLIC_REVENUECAT_ANDROID_KEY: goog_cGtzEgQmurRRnxoNrxwfGbCINrt
+        # DetourLoop Plus is on sale: the Play base plans and trial offer are active (22 Dec 2026).
+        EXPO_PUBLIC_PLUS_ON_SALE: "1"
     scripts:
       - name: Install dependencies
         script: npm ci
