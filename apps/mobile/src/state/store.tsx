@@ -6,6 +6,7 @@ import { supabase } from '@/services/supabase';
 import { learn } from '@/services/personalization';
 import { setUnits } from '@/services/units';
 import { noteStopAdded } from '@/services/reviews';
+import { keepRecentWeather } from '@/services/replaySlides';
 import { bestInsertIndex, getRoute, tripWaypoints } from '@/services/routing';
 
 interface Store {
@@ -19,6 +20,8 @@ interface Store {
   deleteTrip(id: string): Promise<void>;
   /** Adds a discovered place at the cheapest position, recalculates the real route. */
   addStop(trip: Trip, d: Discovery): Promise<Trip>;
+  /** The same for several places, working the route out once. */
+  addStops(trip: Trip, ds: Discovery[]): Promise<Trip>;
   removeStop(trip: Trip, stopId: string): Promise<Trip>;
   moveStop(trip: Trip, stopId: string, dir: -1 | 1): Promise<Trip>;
   setStopStatus(trip: Trip, stopId: string, status: Stop['status']): Promise<Trip>;
@@ -55,6 +58,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return () => data.subscription.unsubscribe();
   }, [refresh]);
 
+  // Replay weather can only be looked up for a few weeks, so recent trips get theirs saved now.
+  useEffect(() => {
+    if (ready && trips.length) keepRecentWeather(trips, (id) => repo.listMedia(id)).catch(() => {});
+  }, [ready, trips]);
+
   const setProfile = useCallback(async (p: Profile) => { setUnits(p.prefs.units); setP(p); await repo.saveProfile(p); }, []);
 
   const saveTrip = useCallback(async (t: Trip) => {
@@ -90,6 +98,28 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       await saveTrip(next);
       if (profile) await setProfile({ ...profile, affinity: learn(profile, d.category, 'add') });
       noteStopAdded().catch(() => {}); // a positive moment: may ask for a store rating (rules in services/reviews.ts)
+      return next;
+    },
+    async addStops(trip, ds) {
+      const fresh = ds.filter((d) => !trip.stops.some((s) => s.placeId === d.placeId));
+      if (!fresh.length) return trip;
+      const stops = [...trip.stops];
+      let affinity = profile?.affinity ?? {};
+      for (const d of fresh) {
+        const stop: Stop = {
+          id: uid(), placeId: d.placeId, name: d.name, lat: d.lat, lng: d.lng, category: d.category,
+          description: d.summary ?? d.why, imageUrl: d.imageUrl, sequence: 0, visitMin: d.visitMin, status: 'planned',
+        };
+        // The same placing as insertStops, so what the spare-time picker showed is what gets added.
+        const active = stops.filter((s) => s.status !== 'skipped');
+        const anchor = active[bestInsertIndex(trip.origin, active, trip.destination, d)];
+        stops.splice(anchor ? stops.indexOf(anchor) : stops.length, 0, stop);
+        if (profile) affinity = learn({ ...profile, affinity }, d.category, 'add');
+      }
+      const next = await reroute({ ...trip, stops, coverImage: trip.coverImage ?? fresh.find((d) => d.imageUrl)?.imageUrl });
+      await saveTrip(next);
+      if (profile) await setProfile({ ...profile, affinity });
+      noteStopAdded().catch(() => {});
       return next;
     },
     async removeStop(trip, stopId) {

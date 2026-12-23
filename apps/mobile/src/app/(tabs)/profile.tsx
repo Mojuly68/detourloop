@@ -164,7 +164,7 @@ export default function ProfileScreen() {
         <Group>
           {/* A guest has no way back into their account, so there is no Sign out for guests. */}
           {!p.guest ? <Row icon="log-out-outline" label="Sign out" onPress={() => confirm('Sign out?', isCloud ? 'Your trips stay in your account.' : 'Demo mode keeps data only on this device: signing out deletes this demo profile and its trips.', 'Sign out', async () => { if (!isCloud) await repo.deleteAccount(); await signOut(); router.replace('/welcome'); })} /> : null}
-          <Row icon="trash-outline" label="Delete account" danger onPress={() => confirm('Delete your account?', 'All trips, photos, replays and share links are permanently deleted. This cannot be undone.', 'Delete everything', async () => {
+          <Row icon="trash-outline" label="Delete account" danger onPress={() => confirm('Delete your account?', 'All trips, photos, replays and share links are permanently deleted. This cannot be undone.' + (plan === 'free' ? '' : ' It does not cancel DetourLoop Plus: cancel that in your App Store or Google Play subscriptions.'), 'Delete everything', async () => {
             try { await repo.deleteAccount(); await refresh(); router.replace('/welcome'); } catch (e: any) { notify('Could not delete account', e?.message ?? 'Try again.'); }
           })} />
         </Group>

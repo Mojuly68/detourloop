@@ -13,6 +13,7 @@ import { ReplayStoryService } from '@/services/ai';
 import { distanceToLineKm, fmtKm, fmtMin } from '@/services/geo';
 import { roundDistance, unitLabel } from '@/services/units';
 import { pickAndAdd } from '@/services/media';
+import { keepReplayWeather } from '@/services/replaySlides';
 import { hasEntitlement, usePlan } from '@/services/subscriptions';
 import { config, isCloud } from '@/services/config';
 import { callFunction } from '@/services/supabase';
@@ -60,6 +61,8 @@ export default function ReplayScreen() {
     setMedia(m); setReplay(r);
   }, [id]);
   useEffect(() => { load(); }, [load]);
+  // Save the weather of this trip's days while it can still be looked up.
+  useEffect(() => { if (trip && media) keepReplayWeather(trip, media).catch(() => {}); }, [trip, media]);
 
   const visited = useMemo(() => trip?.stops.filter((s) => s.status !== 'skipped') ?? [], [trip]);
 

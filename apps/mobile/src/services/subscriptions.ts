@@ -47,8 +47,8 @@ export interface PlanInfo { id: 'free' | 'plus' | 'annual'; price: number; curre
 
 export const DEFAULT_PLANS: PlanInfo[] = [
   { id: 'free', price: 0, currency: 'USD', period: null, aiPerDay: 10, activeTrips: 3, mediaMb: 500 },
-  { id: 'plus', price: 2.29, currency: 'USD', period: 'month', aiPerDay: 200, activeTrips: 50, mediaMb: 20000 },
-  { id: 'annual', price: 24, currency: 'USD', period: 'year', aiPerDay: 200, activeTrips: 50, mediaMb: 20000 },
+  { id: 'plus', price: 2.99, currency: 'USD', period: 'month', aiPerDay: 200, activeTrips: 50, mediaMb: 20000 },
+  { id: 'annual', price: 19.99, currency: 'USD', period: 'year', aiPerDay: 200, activeTrips: 50, mediaMb: 20000 },
 ];
 
 export async function loadPlans(): Promise<PlanInfo[]> {
@@ -67,23 +67,40 @@ export async function loadPlans(): Promise<PlanInfo[]> {
 
 /**
  * Is DetourLoop Plus offered? Off since 7 Dec 2026: the app is free for everyone to grow usage, and
- * Plus's AI and video perks aren't live yet. While off, every feature is unlocked, no screen links to
- * the paywall and the Plan row is hidden. Turn on (EXPO_PUBLIC_PLUS_ON_SALE=1) only when Plus sells
- * features that really work, and put the store subscriptions back on sale first.
+ * Plus's AI and video perks aren't live yet. While off, the features that shipped free stay unlocked,
+ * Plus-only ones (below) are not shown, no screen links to the paywall and the Plan row is hidden.
+ * Turn on (EXPO_PUBLIC_PLUS_ON_SALE=1) only when Plus sells features that really work, and put the
+ * store subscriptions back on sale first.
  */
 export const PLUS_ON_SALE = process.env.EXPO_PUBLIC_PLUS_ON_SALE === '1';
 
-/** Shown on the paywall. List only perks that exist in the build that ships. */
+/**
+ * Shown on the paywall. List only perks that exist in the build that ships. The AI numbers are the ones
+ * the `ai` function enforces (app_config "plans", set by migrations 20261208 and 20261212).
+ */
 export const PLUS_FEATURES = [
-  'Premium Replay video templates',
+  'Golden hour and arrival weather for every stop',
+  'Spare-time picker: stops that fit the hours you have',
+  '40 AI trip plans a month (free has 3)',
+  'AI notes on places, trip answers and Replay stories, up to 25 a day',
 ];
 
-export type Feature = 'ai_story' | 'premium_templates' | 'hq_export' | 'many_trips';
+export type Feature = 'ai_story' | 'premium_templates' | 'hq_export' | 'many_trips' | 'light_planner' | 'spare_time';
+
+/** Never given away: these have only ever been for Plus, so free users don't get them while it is off. */
+const PLUS_ONLY: Feature[] = ['light_planner', 'spare_time'];
+/** Shipped free, so they stay free when Plus goes on sale. */
+const ALWAYS_FREE: Feature[] = ['premium_templates'];
+
+/** Whether the app shows the feature at all (unlocked, or locked with a way to buy it). */
+export function featureOffered(f: Feature) {
+  return PLUS_ON_SALE || !PLUS_ONLY.includes(f);
+}
 
 /** Entitlement check. Never gates access to the user's own data — only extra capabilities. */
 export function hasEntitlement(p: Profile | null, f: Feature) {
-  void f; // every listed feature is a Plus feature today; per-feature rules can branch here
-  if (!PLUS_ON_SALE) return true; // free for everyone
+  if (ALWAYS_FREE.includes(f)) return true;
+  if (!PLUS_ON_SALE) return !PLUS_ONLY.includes(f); // everything else is free for everyone
   const plan = effectivePlan(p);
   return plan === 'plus' || plan === 'annual';
 }

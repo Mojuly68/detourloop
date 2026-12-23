@@ -23,6 +23,8 @@ export interface Route {
   coords: LngLat[];
   distanceM: number;
   durationS: number;
+  /** One entry per pair of consecutive waypoints, when the routing service gave them. */
+  legs?: { distanceM: number; durationS: number }[];
   /** Which service produced it — shown to the user. */
   source: 'mapbox' | 'osrm' | 'straight-line';
 }

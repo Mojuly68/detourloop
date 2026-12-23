@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStore } from '@/state/store';
 import { DEFAULT_PLANS, PLUS_FEATURES, loadPlans, purchase, purchasesConfigured, restorePurchases, storePackages, usePlan, type PlanInfo, type StorePackage } from '@/services/subscriptions';
 import { links } from '@/services/config';
+import { trialName, trialSpan, yearlySaving } from '@/services/trial';
 import { color, radius, space } from '@/theme/tokens';
 import { Button, Icon, IconButton, Press, T } from '@/components/ui/primitives';
 import { CreditsLink, CreditsScope, Photo, useWiki } from '@/components/ui/media';
@@ -28,13 +29,26 @@ export default function Paywall() {
 
   const plus = plans.find((p) => p.id === 'plus')!;
   const annual = plans.find((p) => p.id === 'annual')!;
-  const saving = Math.round((1 - annual.price / (plus.price * 12)) * 100);
   const current = usePlan(profile);
   const native = Platform.OS !== 'web';
   // Store price wins on iOS/Android: it is localised and is what the user is charged.
-  const storePrice = (id: 'plus' | 'annual') => pkgs.find((x) => x.plan === id)?.priceString;
-  const annualPrice = storePrice('annual') ?? `$${annual.price.toFixed(2)}`;
-  const monthlyPrice = storePrice('plus') ?? `$${plus.price.toFixed(2)}`;
+  const inStore = (id: 'plus' | 'annual') => pkgs.find((x) => x.plan === id);
+  const annualPrice = inStore('annual')?.priceString ?? `$${annual.price.toFixed(2)}`;
+  const monthlyPrice = inStore('plus')?.priceString ?? `$${plus.price.toFixed(2)}`;
+  // Compare two store prices or two config prices, never one of each.
+  const saving = pkgs.length ? yearlySaving(inStore('annual')?.price, inStore('plus')?.price) : yearlySaving(annual.price, plus.price);
+  // Only the store can promise a trial, and only to an account that has not used it.
+  const annualTrial = inStore('annual')?.trial;
+  const monthlyTrial = inStore('plus')?.trial;
+  const trial = pick === 'annual' ? annualTrial : monthlyTrial;
+  const price = pick === 'annual' ? annualPrice : monthlyPrice;
+  const period = pick === 'annual' ? 'year' : 'month';
+  const annualSub = [
+    annualTrial ? `${trialSpan(annualTrial)} free` : inStore('annual') ? 'Billed once a year' : `$${(annual.price / 12).toFixed(2)} a month`,
+    saving ? `save ${saving}%` : null,
+  ].filter(Boolean).join(' · ');
+  const account = Platform.OS === 'ios' ? 'Apple ID' : 'Google Play';
+  const shop = Platform.OS === 'ios' ? 'App Store' : 'Google Play';
 
   async function buy() {
     setBusy(true);
@@ -81,10 +95,11 @@ export default function Paywall() {
         ) : (
           <>
             <View style={{ gap: space.md }}>
-              <PlanCard on={pick === 'annual'} onPress={() => setPick('annual')} title="Annual" price={`${annualPrice} / year`} sub={storePrice('annual') ? 'Billed once a year' : `$${(annual.price / 12).toFixed(2)} a month · save ${saving}%`} badge="Best value" />
-              <PlanCard on={pick === 'plus'} onPress={() => setPick('plus')} title="Monthly" price={`${monthlyPrice} / month`} sub="Cancel any time" />
+              <PlanCard on={pick === 'annual'} onPress={() => setPick('annual')} title="Annual" price={`${annualPrice} / year`} sub={annualSub} badge="Best value" />
+              <PlanCard on={pick === 'plus'} onPress={() => setPick('plus')} title="Monthly" price={`${monthlyPrice} / month`} sub={monthlyTrial ? `${trialSpan(monthlyTrial)} free` : 'Cancel any time'} />
             </View>
-            <Button v="sand" label={`Continue with ${pick === 'annual' ? 'Annual' : 'Monthly'}`} loading={busy} onPress={buy} />
+            <Button v="sand" label={trial ? `Start ${trialName(trial)} free trial` : `Continue with ${pick === 'annual' ? 'Annual' : 'Monthly'}`} loading={busy} onPress={buy} />
+            {trial ? <T v="small" c={color.white} style={{ textAlign: 'center' }}>{trialSpan(trial)} free, then {price} a {period}.</T> : null}
             {!purchasesConfigured() ? <T v="micro" c={color.sand} style={{ textAlign: 'center' }}>Purchases are not connected in this build. Nothing will be charged.</T> : null}
           </>
         )}
@@ -93,7 +108,9 @@ export default function Paywall() {
             <Button v="ghost" label="Restore purchases" loading={restoring} onPress={restore} style={{ alignSelf: 'center' }} />
             {/* Auto-renewal disclosure (App Store guideline 3.1.2) */}
             <T v="micro" c="rgba(248,247,243,0.6)" style={{ textAlign: 'center' }}>
-              Plus renews automatically at the price shown until you cancel. Payment is charged to your {Platform.OS === 'ios' ? 'Apple ID' : 'Google Play'} account at confirmation. It renews unless cancelled at least 24 hours before the end of the period. Manage or cancel any time in your {Platform.OS === 'ios' ? 'App Store' : 'Google Play'} account settings.
+              {trial
+                ? `When the ${trialName(trial)} free trial ends, ${price} is charged to your ${account} account, then every ${period} until you cancel. Cancel at least 24 hours before the trial ends and you pay nothing. Manage or cancel any time in your ${shop} account settings.`
+                : `Plus renews automatically at the price shown until you cancel. Payment is charged to your ${account} account at confirmation. It renews unless cancelled at least 24 hours before the end of the period. Manage or cancel any time in your ${shop} account settings.`}
             </T>
             <View style={{ flexDirection: 'row', justifyContent: 'center', gap: space.lg }}>
               <Press onPress={() => Linking.openURL(links.terms)} accessibilityRole="link"><T v="micro" c={color.sand}>Terms of Use</T></Press>
@@ -102,7 +119,7 @@ export default function Paywall() {
           </>
         ) : null}
         <T v="micro" c="rgba(248,247,243,0.6)" style={{ textAlign: 'center' }}>
-          Free stays free: trip planning, basic discovery, maps, the photo timeline and sharing. Your trips, photos and Replays are always yours to view and export, on any plan.
+          Free stays free: trip planning, basic discovery, maps, the photo timeline, Replay with all its templates, 3 AI trip plans a month and sharing. Your trips, photos and Replays are always yours to view and export, on any plan.
         </T>
         <CreditsLink tone="light" style={{ alignSelf: 'center' }} />
       </ScrollView>

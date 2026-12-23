@@ -24,6 +24,10 @@ async function fetchJson(url: string, ms = 15000) {
   }
 }
 
+/** Time and distance between each pair of waypoints, as Mapbox and OSRM both report them. */
+const legsOf = (r: any): Route['legs'] =>
+  Array.isArray(r.legs) ? r.legs.map((l: any) => ({ distanceM: Number(l.distance), durationS: Number(l.duration) })) : undefined;
+
 export async function getRoute(points: { lat: number; lng: number }[], mode: Transport): Promise<Route> {
   if (points.length < 2) throw new Error('A route needs at least two points');
   const coordStr = points.map((p) => `${p.lng.toFixed(6)},${p.lat.toFixed(6)}`).join(';');
@@ -35,7 +39,7 @@ export async function getRoute(points: { lat: number; lng: number }[], mode: Tra
         `https://api.mapbox.com/directions/v5/mapbox/${profile}/${coordStr}?geometries=geojson&overview=full&access_token=${config.mapboxToken}`,
       );
       const r = j.routes?.[0];
-      if (r) return { coords: samplePoints(r.geometry.coordinates, 1500), distanceM: r.distance, durationS: r.duration, source: 'mapbox' };
+      if (r) return { coords: samplePoints(r.geometry.coordinates, 1500), distanceM: r.distance, durationS: r.duration, legs: legsOf(r), source: 'mapbox' };
     } catch (e) {
       console.warn('Mapbox directions failed, falling back to OSRM', e);
     }
@@ -44,7 +48,7 @@ export async function getRoute(points: { lat: number; lng: number }[], mode: Tra
   try {
     const j = await fetchJson(`${OSRM[mode]}/${coordStr}?overview=full&geometries=geojson`);
     const r = j.routes?.[0];
-    if (r) return { coords: samplePoints(r.geometry.coordinates, 1500), distanceM: r.distance, durationS: r.duration, source: 'osrm' };
+    if (r) return { coords: samplePoints(r.geometry.coordinates, 1500), distanceM: r.distance, durationS: r.duration, legs: legsOf(r), source: 'osrm' };
   } catch (e) {
     console.warn('OSRM failed, using straight line', e);
   }
@@ -71,6 +75,13 @@ export function bestInsertIndex<T extends { lat: number; lng: number }>(origin: 
     if (added < best) { best = added; bestI = i; }
   }
   return Math.min(bestI, stops.length);
+}
+
+/** The stop list after adding places one by one, each where it adds the least distance. */
+export function insertStops<T extends { lat: number; lng: number }>(origin: Place, stops: T[], destination: Place | undefined, places: T[]) {
+  const out = [...stops];
+  for (const p of places) out.splice(bestInsertIndex(origin, out, destination, p), 0, p);
+  return out;
 }
 
 /** Deep link to turn-by-turn navigation in the platform map app. */

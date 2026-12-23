@@ -5,10 +5,10 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Modal, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, { Easing, FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withTiming, cancelAnimation } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
-import type { Media, Stop, Trip } from '@/data/types';
+import type { Media, Trip } from '@/data/types';
 import { Photo } from '@/components/ui/media';
-import { roundDistance, unitLabel } from '@/services/units';
-import { getWeatherOn, type DayWeather } from '@/services/weather';
+import { buildSlides } from '@/services/replaySlides';
+import { getWeatherOn, weatherSpotKey, type DayWeather } from '@/services/weather';
 import { WeatherFx } from './WeatherFx';
 import { color, space } from '@/theme/tokens';
 import { IconButton, T } from '@/components/ui/primitives';
@@ -32,27 +32,12 @@ const STYLE: Record<Template, { bg: string; title: string; sub: string; seconds:
   social: { bg: color.ocean, title: color.white, sub: color.sand, seconds: 1.8, letterbox: false, serif: false, upper: true },
 };
 
-type Slide = { kind: 'title' | 'photo' | 'end'; uri?: string; title: string; sub?: string; date?: string; lat?: number; lng?: number };
-
 const today = () => new Date().toISOString().slice(0, 10);
 
 export function ReplayPlayer({ visible, onClose, trip, media, template, aspect, title }: { visible: boolean; onClose: () => void; trip: Trip; media: Media[]; template: Template; aspect: Aspect; title: string }) {
   const { width, height } = useWindowDimensions();
   const st = STYLE[template];
-  const slides = useMemo<Slide[]>(() => {
-    const byStop = new Map<string, Stop>(trip.stops.map((s) => [s.id, s]));
-    const photos = media.filter((m) => m.type === 'photo');
-    const fmt = (s?: string) => (s ? new Date(s).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' }) : undefined);
-    const o = trip.origin;
-    // Weather is looked up only for a real date (a photo's capture date, else the trip's start date) and a real place.
-    const dateOf = (iso?: string) => (iso && /^\d{4}-\d{2}-\d{2}/.test(iso) ? iso.slice(0, 10) : trip.startDate);
-    return [
-      { kind: 'title', title, date: trip.startDate, lat: o?.lat, lng: o?.lng, sub: [trip.startDate && fmt(trip.startDate + 'T12:00:00'), trip.route ? `${roundDistance(trip.route.distanceM / 1000).toLocaleString()} ${unitLabel()}` : undefined].filter(Boolean).join(' · ') },
-      ...photos.map((m) => { const st = m.stopId ? byStop.get(m.stopId) : undefined; return { kind: 'photo' as const, uri: m.uri, title: m.caption || st?.name || trip.destination?.name || trip.title, sub: fmt(m.capturedAt), date: dateOf(m.capturedAt), lat: m.lat ?? st?.lat ?? o?.lat, lng: m.lng ?? st?.lng ?? o?.lng }; }),
-      ...(photos.length === 0 ? trip.stops.filter((s) => s.status !== 'skipped').map((s) => ({ kind: 'photo' as const, uri: s.imageUrl, title: s.name, sub: undefined, date: trip.startDate, lat: s.lat, lng: s.lng })) : []),
-      { kind: 'end', title: 'Every journey deserves a story.', sub: 'DetourLoop · TravelReplay' },
-    ];
-  }, [trip, media, title]);
+  const slides = useMemo(() => buildSlides(trip, media, title), [trip, media, title]);
 
   const [i, setI] = useState(0);
   const [playing, setPlaying] = useState(true);
@@ -66,11 +51,11 @@ export function ReplayPlayer({ visible, onClose, trip, media, template, aspect, 
     const seen = new Set<string>();
     slides.forEach((sl, idx) => {
       if (!sl.date || sl.lat == null || sl.lng == null || sl.date > today() || seen.size >= 12) return;
-      seen.add(`${sl.lat.toFixed(1)},${sl.lng.toFixed(1)},${sl.date}`);
-      getWeatherOn(sl.lat, sl.lng, sl.date).then((w) => { if (live) setWx((p) => ({ ...p, [idx]: w })); });
+      seen.add(weatherSpotKey(sl.lat, sl.lng, sl.date));
+      getWeatherOn(sl.lat, sl.lng, sl.date, trip.id).then((w) => { if (live) setWx((p) => ({ ...p, [idx]: w })); });
     });
     return () => { live = false; };
-  }, [visible, slides]);
+  }, [visible, slides, trip.id]);
   const zoom = useSharedValue(1);
 
   useEffect(() => { if (visible) { setI(0); setPlaying(true); } }, [visible]);
@@ -88,6 +73,8 @@ export function ReplayPlayer({ visible, onClose, trip, media, template, aspect, 
   const maxW = Math.min(width, 480) - 24, maxH = height - 200;
   const fw = Math.min(maxW, (maxH * aw) / ah), fh = (fw * ah) / aw;
   const s = slides[i];
+  // Credit the weather source only when some weather is actually on screen.
+  const weatherCredit = fx && Object.values(wx).some(Boolean) ? ' · weather from Open-Meteo for the trip dates' : '';
   const titleStyle = { fontFamily: st.serif ? 'Roboto_700Bold' : 'Roboto_700Bold', textTransform: st.upper ? 'uppercase' : 'none', fontSize: Math.max(18, fw / 13), lineHeight: Math.max(22, fw / 11), color: st.title } as const;
 
   return (
@@ -120,7 +107,7 @@ export function ReplayPlayer({ visible, onClose, trip, media, template, aspect, 
           <IconButton icon="play-skip-forward" label="Next" tone="glass" onPress={() => setI((k) => Math.min(slides.length - 1, k + 1))} />
           <IconButton icon={fx ? 'rainy' : 'rainy-outline'} label={fx ? 'Turn weather effects off' : 'Turn weather effects on'} tone="glass" onPress={() => setFx((v) => !v)} />
         </View>
-        <T v="micro" c="rgba(248,247,243,0.6)" style={{ textAlign: 'center', paddingHorizontal: space.xl }}>Live preview · {aspect} · no music · weather from Open-Meteo for the trip dates. To save it as a video, use your phone's screen recorder.</T>
+        <T v="micro" c="rgba(248,247,243,0.6)" style={{ textAlign: 'center', paddingHorizontal: space.xl }}>Live preview · {aspect} · no music{weatherCredit}. To save it as a video, use your phone's screen recorder.</T>
       </View>
     </Modal>
   );

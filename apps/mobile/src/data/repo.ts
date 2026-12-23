@@ -7,6 +7,7 @@ import { isCloud, config } from '@/services/config';
 import { supabase } from '@/services/supabase';
 import { appleCredential } from '@/services/apple';
 import { DEFAULT_PREFS } from '@/services/personalization';
+import { forgetWeather } from '@/services/weather';
 import type { Media, Profile, Replay, SavedPlace, Stop, Trip } from './types';
 
 export const uid = () =>
@@ -92,6 +93,7 @@ export const LocalRepo: Repo = {
     await write(K.trips, (await read<Trip[]>(K.trips, [])).filter((t) => t.id !== id));
     await write(K.media, (await read<Media[]>(K.media, [])).filter((m) => m.tripId !== id));
     await write(K.replays, (await read<Replay[]>(K.replays, [])).filter((r) => r.tripId !== id));
+    await forgetWeather(id);
   },
   async listMedia(tripId) {
     return (await read<Media[]>(K.media, [])).filter((m) => m.tripId === tripId).sort((a, b) => (a.capturedAt ?? '').localeCompare(b.capturedAt ?? ''));
@@ -127,7 +129,7 @@ export const LocalRepo: Repo = {
   async exportAll() {
     return { exported_at: new Date().toISOString(), mode: 'demo (this device)', profile: await read(K.profile, null), trips: await read(K.trips, []), media: (await read<Media[]>(K.media, [])).map((m) => ({ ...m, uri: m.uri.startsWith('data:') ? '[embedded image omitted]' : m.uri })), replays: await read(K.replays, []), saved: await read(K.saved, []) };
   },
-  async deleteAccount() { await AsyncStorage.multiRemove(Object.values(K)); },
+  async deleteAccount() { await AsyncStorage.multiRemove(Object.values(K)); await forgetWeather(); },
 };
 
 async function downscaleToDataUrl(src: string, max: number): Promise<string> {
@@ -162,7 +164,7 @@ const tripRow = (t: Trip, userId: string) => ({
   id: t.id, user_id: userId, title: t.title, origin: t.origin, destination: t.destination ?? null,
   start_date: t.startDate ?? null, end_date: t.endDate ?? null, status: t.status, transport_mode: t.transport,
   budget: t.budget, interests: t.interests, travel_style: t.style, max_detour_km: t.maxDetourKm,
-  route_geometry: t.route ? { type: 'LineString', coordinates: t.route.coords, source: t.route.source } : null,
+  route_geometry: t.route ? { type: 'LineString', coordinates: t.route.coords, source: t.route.source, legs: t.route.legs } : null,
   route_distance_m: t.route?.distanceM ?? null, route_duration_s: t.route?.durationS ?? null,
   cover_image: t.coverImage ?? null, notes: JSON.stringify(t.notes ?? []),
 });
@@ -176,7 +178,7 @@ function rowToTrip(r: any, stops: any[]): Trip {
     endDate: r.end_date ?? undefined, days, status: r.status === 'saved' ? 'planned' : r.status, transport: r.transport_mode,
     budget: r.budget ?? 'moderate', interests: r.interests ?? [], style: r.travel_style ?? 'spontaneous',
     maxDetourKm: Number(r.max_detour_km), coverImage: r.cover_image ?? undefined, notes, createdAt: r.created_at,
-    route: r.route_geometry ? { coords: r.route_geometry.coordinates, distanceM: Number(r.route_distance_m), durationS: Number(r.route_duration_s), source: r.route_geometry.source ?? 'osrm' } : undefined,
+    route: r.route_geometry ? { coords: r.route_geometry.coordinates, distanceM: Number(r.route_distance_m), durationS: Number(r.route_duration_s), legs: r.route_geometry.legs, source: r.route_geometry.source ?? 'osrm' } : undefined,
     stops: stops.sort((a, b) => a.sequence - b.sequence).map((s) => ({
       id: s.id, placeId: s.place_id ?? undefined, name: s.name, lat: s.latitude, lng: s.longitude, category: s.category ?? undefined,
       description: s.description ?? undefined, imageUrl: s.image_url ?? undefined, sequence: s.sequence, visitMin: s.estimated_visit_duration ?? undefined, status: s.status,
@@ -284,6 +286,7 @@ export const CloudRepo: Repo = {
     if (files?.length) await sb().storage.from('trip-media').remove(files.map((f) => `${u.id}/${id}/${f.name}`));
     const { error } = await sb().from('trips').delete().eq('id', id);
     if (error) throw error;
+    await forgetWeather(id);
   },
   async listMedia(tripId) {
     const { data } = await sb().from('trip_media').select('*').eq('trip_id', tripId).order('captured_at');
@@ -372,6 +375,7 @@ export const CloudRepo: Repo = {
     }
     const { error } = await sb().rpc('delete_my_account');
     if (error) throw error;
+    await forgetWeather();
     await sb().auth.signOut();
   },
 };

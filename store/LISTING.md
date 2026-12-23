@@ -1,9 +1,10 @@
-# DetourLoop — store listing kit (drafted 8 Dec 2026)
+# DetourLoop — store listing kit (drafted 8 Dec 2026, updated 15 Dec 2026 for the creator release)
 
-DetourLoop is **free for everyone, no ads, no in-app purchases** (Plus switched off in eb5c4fb).
+DetourLoop is **free for everyone, no ads, no in-app purchases** (Plus switched off in eb5c4fb). Positioning since 13 Dec 2026: **creators and a younger audience** (see CREATOR-MESSAGING.md).
 Everything below describes only what works in the build that ships. Re-check it before every submission.
+When DetourLoop Plus goes on sale, the changes to this file are in `PLUS-LAUNCH.md`.
 
-URLs (live): Support https://studio-vektor.com/detourloop/ · Privacy https://studio-vektor.com/detourloop/privacy.html · Terms https://studio-vektor.com/detourloop/terms.html
+URLs (live): Marketing https://studio-vektor.com/detourloop/ · Support https://studio-vektor.com/detourloop/support.html · Privacy https://studio-vektor.com/detourloop/privacy.html · Terms https://studio-vektor.com/detourloop/terms.html
 Bundle / package: `com.detourloop.app` · Contact: mo.elkhalloufi@studio-vektor.com · Seller: Studio Vektor
 
 ---
@@ -15,9 +16,9 @@ Bundle / package: `com.detourloop.app` · Contact: mo.elkhalloufi@studio-vektor.
 - Play title (30): `DetourLoop: Road Trip Planner`
 
 ### App Store
-- Subtitle (30): `Real places along your route`
-- Promotional text (170): `Plan a trip, then see real places worth a detour along the way, with photos and a short story for each. Free, no ads, no sign-up.`
-- Keywords (100): `road trip,route planner,travel,scenic drives,detour,stops,itinerary,hidden gems,nearby,journal`
+- Subtitle (30): `Find spots worth filming`
+- Promotional text (170): `Plan a route, then find real viewpoints, small towns and hidden stops worth a detour. Save every spot with your photos and replay the trip as a story. Free, no ads.`
+- Keywords (100): `travel creator,photo spots,content ideas,scenic spots,road trip,hidden gems,shot list,vlog,itinerary`
 - Category: Primary **Travel**, secondary **Navigation** (or Lifestyle)
 - Copyright: `2026 Studio Vektor`
 - Age rating: **4+** (see questionnaire below)
@@ -25,42 +26,44 @@ Bundle / package: `com.detourloop.app` · Contact: mo.elkhalloufi@studio-vektor.
 - Review contact: your name, phone, email
 
 ### Google Play
-- Short description (80): `Find real places worth a detour along your route. Free, no ads, no sign-up.`
+- Short description (80): `Find real spots worth filming along your route. Free, no ads, no sign-up.`
 - Category: **Travel & Local** · Tags: Travel, Maps & Navigation · Contact email + website as above
 
 ### Description (App Store and Play, ≤ 4000)
 
 ```
-DetourLoop finds real places worth a detour along your route, then turns the trip into a story you can replay.
+DetourLoop helps you find real places worth a stop along your route, then keeps every photo and note pinned to the spot where you took it. Built for travel, outdoor and photo creators, and for anyone who wants more to see on the way.
 
-Tell it where you are going, or just where you are. DetourLoop looks along the way for scenic spots, viewpoints, nature, food, small towns and landmarks, shows each one with a photo and a short description, and lets you add the ones you like as stops. Your route and travel time update as you go.
+Tell it where you are going, or just where you are. DetourLoop looks along the route for viewpoints, nature, food, small towns and landmarks, and shows each one with a photo and a short description. Add the ones you like as stops and watch the route and drive time update.
 
-PLAN
-• Start from anywhere to anywhere, or leave the destination open and just explore
-• Choose what you like (scenic drives, nature, food, history and more) and how you like to travel
-• Set how far off your route you are happy to go, in miles or kilometers
-• See the real route and drive time, with and without your stops
-
-DISCOVER
+FIND SPOTS
 • Real places from OpenStreetMap and Wikipedia, never invented ones
-• Photos and descriptions with the author and licence one tap away
-• Save places for a future trip, skip the ones you don't want
+• Viewpoints, waterfalls, beaches, small towns, landmarks and food stops along your route
+• Set how far off your route you will go, in miles or kilometers
+• Current weather where you are, so you can plan around the day
 
-EXPLORE
+PLAN THE SHOOT DAY
+• Start anywhere to anywhere, or leave the destination open and explore
+• Describe your day in a sentence and get a route of real places. Plans are labelled when AI wrote them, and built from map data when AI is not available
+• See the real route and drive time with and without your stops
+• Save places for a future trip and skip the ones that are not your style
+
+CAPTURE
+• Add notes and photos as you go, saved to the exact place
 • A live map of your trip while the app is open
-• Places near you right now, and a Guide that answers questions about them using real map data
-• Add notes and photos as you go, saved to the right spot
 
-REPLAY
+REPLAY STUDIO
 • Add your photos and DetourLoop drafts a story of the journey that you can edit
-• Watch your route and stops play back as a short film, right in the app
+• Pick a look (Minimalist, Cinematic, Adventure, Documentary or Social) and a format: 9:16, 1:1 or 16:9
+• Watch your route and stops play back as a short preview in the app. To post it, screen-record the preview
+• You choose which photos are shared. Notes, budget and email are never included
 
 YOURS
 • No ads, no tracking, no account needed to start
 • Sign in with Apple on iPhone to keep your trips if you change phones
 • Export or delete everything from your Profile whenever you like
 
-Places, hours and travel times come from public sources and can be out of date. Check before you go, and never use the app while driving.
+Places, hours and travel times come from public sources and can be out of date. Check before you go, respect private land and local rules, and never use the app while driving.
 
 Map data © OpenStreetMap contributors. Place text and photos from Wikipedia and Wikimedia Commons under their licences (see Credits in the app). Weather by Open-Meteo.
 ```
@@ -80,11 +83,14 @@ Free app, no tracking, no ads, no analytics, no RevenueCat contact. Data is used
 |---|---|---|---|---|
 | Precise Location | Yes | Yes | App Functionality | Notes saved with the place they were written; position sent to map/place/weather services to return results |
 | Photos or Videos | Yes | Yes | App Functionality | Trip photos uploaded to private storage |
-| Other User Content | Yes | Yes | App Functionality | Trip notes, captions, replay text, saved places |
+| Other User Content | Yes | Yes | App Functionality | Trip notes, captions, replay text, saved places, and the sentence typed into "Plan it for me" (sent to our AI provider) |
 | User ID | Yes | Yes | App Functionality | Guest account ID / Apple user ID |
 | Name | Yes | Yes | App Functionality | Only if you use Sign in with Apple |
 | Email Address | Yes | Yes | App Functionality | Only if you use Sign in with Apple (may be a private relay address) |
-| Purchases, Financial, Contacts, Browsing/Search history, Diagnostics, Usage, Identifiers (IDFA) | No | | | |
+| Product Interaction | Yes | **No** (anonymous: no user id, place or trip) | Analytics | Counts of taps on affiliate-labelled booking links (stays, tours, cars), added with the click-counting build (migration applied 17 Dec 2026) |
+| Purchases, Financial, Contacts, Browsing/Search history, Diagnostics, Identifiers (IDFA) | No | | | |
+
+Play Data safety, same change: **App activity → App interactions**, collected, not linked to a user, not shared, purpose Analytics, optional: no. Declare these only when a build with click counting ships. Tracking stays **No**.
 
 Tracking: **No.** Privacy policy URL: the Privacy URL above.
 
@@ -94,6 +100,7 @@ Tracking: **No.** Privacy policy URL: the Privacy URL above.
 - **Export compliance:** the app only uses standard HTTPS: `ITSAppUsesNonExemptEncryption` is already `false` in app.json.
 - **Sign in with Apple:** offered optionally and works; no other third-party login, so no extra rule applies.
 - **Account deletion:** Profile → Delete account (in-app, permanent). Required by guideline 5.1.1(v): present.
+- **Affiliate links:** ordinary web links that open in the browser. Do not switch an affiliate id on until the updated Privacy and Terms pages (store/web-pages/) are live.
 - **Subscriptions / In-App Purchases:** none. Leave the two drafted subscriptions out of the submission; do not submit them.
 - **Support URL / Marketing URL / Privacy URL:** the live URLs at the top.
 
@@ -101,11 +108,11 @@ Tracking: **No.** Privacy policy URL: the Privacy URL above.
 ```
 DetourLoop is a free road-trip and travel-discovery app. No account or sign-in is needed: the app starts with a private guest account. Sign in with Apple is optional (Profile → Account) and only keeps your trips if you change phones.
 
-How to try it: tap "Begin your first adventure", pick any interests, then Start exploring. On Discover tap "Plan a trip", enter a start and a destination (for example San Francisco to Santa Barbara), and tap Plan. Add suggested places as stops. The Explore tab shows the map, nearby places and the Guide. The Replay tab lets you play a recap of a trip.
+How to try it: tap "Begin your first adventure", pick any interests, then Start exploring. On Discover tap "Plan a trip", enter a start and a destination (for example San Francisco to Santa Barbara), and tap Plan. Add suggested places as stops. The Explore tab shows the map, nearby places and the Guide. The Replay tab is a studio: pick a trip, a look and a format (9:16, 1:1, 16:9) and play a preview of it. "Plan it for me" on Discover turns a sentence into a route of real places (AI-written and labelled; it falls back to map data if AI is unavailable).
 
 Location: the app asks for location only while in use (Nearby, Use my location, Explore) and never tracks in the background. Photos: only when you choose to add trip photos.
 
-External services (public, no keys needed): OpenStreetMap (places, routing, search), OpenFreeMap (map tiles), Wikipedia and Wikimedia Commons (descriptions and photos, with licence credits in the app), Open-Meteo (weather). Our backend is Supabase (accounts and saved trips). No ads, no tracking, no analytics, no in-app purchases, no subscriptions. Available in all regions; no regulated content. Delete account: Profile → Delete account.
+External services (public, no keys needed): OpenStreetMap (places, routing, search), OpenFreeMap (map tiles), Wikipedia and Wikimedia Commons (descriptions and photos, with licence credits in the app), Open-Meteo (weather). Our backend is Supabase (accounts, saved trips, and the server functions for weather and AI). AI text is sent to OpenAI through our server (no name, email or photos). Trip pages show optional links to Booking.com / GetYourGuide / Viator that open in the browser; they are plain links unless an affiliate id is set, and any affiliate link is labelled. No ads, no tracking, no analytics, no in-app purchases, no subscriptions. Available in all regions; no regulated content. Delete account: Profile → Delete account.
 ```
 
 Apple often asks new apps for a **screen recording from a real iPhone starting at launch** (Guideline 2.1, as with your other apps). Record one now (Home Screen → launch → plan a trip → add a stop → Explore → Profile → Delete account screen) and attach it with the submission to avoid a round trip.
@@ -124,7 +131,7 @@ Apple often asks new apps for a **screen recording from a real iPhone starting a
 - All optional/required: location and photos are optional features; guest ID is required to save trips.
 - Purpose: App functionality. **Not** for ads, analytics, personalization by third parties.
 - **Shared with third parties: judgement call.** Map/place/weather lookups send coordinates or search text to OpenStreetMap services and Open-Meteo, which act as service providers returning results. Google's definition exempts transfers to a service provider that processes data on your behalf, but these are public community servers. Safest answer: declare **Location: shared, purpose App functionality**. You decide.
-- Encrypted in transit: **Yes** (HTTPS). Users can request deletion: **Yes**, in-app (Profile → Delete account) and by email. Data deletion URL: the Support URL (its FAQ explains deletion).
+- Encrypted in transit: **Yes** (HTTPS). Users can request deletion: **Yes**, in-app (Profile → Delete account) and by email. Data deletion URL: the Support URL (support.html) (its FAQ explains deletion).
 - Independent security review: No.
 
 **Store listing assets (Play)**
@@ -136,19 +143,21 @@ Apple often asks new apps for a **screen recording from a real iPhone starting a
 ---
 
 ## Screenshots to capture (iPhone first; reuse for Android at 9:16)
-Take these on a real phone with the new build, light mode, miles. Avoid showing placeholder boxes: check photos are loaded first.
+The look changed on 13 Dec 2026 (coral and ink, raised Replay tab). **The old screenshots (store/play/shot-1..5.png) show the navy design: retake all of them.** Real phone, new build, miles. Check photos are loaded first, and use a real trip (the Replay tab only shows your own cover once a trip is finished).
 1. **Discover**: hero + "Plan a trip" / Nearby
-2. **Plan a trip**: route preview with distance and time
-3. **Trip**: suggested places with photos
-4. **Explore**: map with your trip and a nearby place
-5. **Replay**: the story and play-preview screen
-6. **Profile**: preferences and Units
+2. **Replay**: the Replay studio hero (lead with this one in the App Store)
+3. **Plan it for me**: a result with real places
+4. **Trip**: suggested places with photos
+5. **Explore**: map with the coral route, weather button
+6. **Replay player**: a real replay with a look selected
 
-App Store needs 6.1"/6.3" iPhone sizes (1206×2622 works, as in your other apps); I can frame and resize them with a script once you send the raw captures.
+App Store needs 6.1"/6.3" iPhone sizes (1206×2622); I can frame and resize with a script once you send the raw captures. The Replay studio sample reel shows public Wikipedia photos and is labelled "Sample": do not present it as a user replay.
 
 ---
 
 ## Before you press Submit (checklist)
+- [ ] Web pages: upload store/web-pages/privacy.html, terms.html and index.html to public_html/detourloop/ **before submitting** (needs your explicit go-ahead; archive the live copies first)
+- [ ] App icon and splash are still navy; replace them to match the coral look if you want them consistent (optional for review)
 - [ ] Latest builds installed and checked on a real phone: photos load, Credits link works, Privacy/Terms/Help rows open the pages, no dead buttons
 - [ ] Share screen shows only "Share as text" (link sharing hidden); no "Render video file" button; no Plan/paywall anywhere
 - [ ] App Store: build attached, screenshots, text from this file, App Privacy published, age rating, review notes + screen recording, **no subscriptions attached**, release option chosen

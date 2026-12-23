@@ -127,6 +127,8 @@ workflows:
         XCODE_SCHEME: DetourLoop
         # RevenueCat public SDK key (App Store app in the DetoorLoop project). Public by design.
         EXPO_PUBLIC_REVENUECAT_IOS_KEY: appl_QPdpRZgpSKqrwcZpXezjonEAdxi
+        # DetourLoop Plus is on sale in this build (see store/PLUS-LAUNCH.md).
+        EXPO_PUBLIC_PLUS_ON_SALE: "1"
       groups:
         - detourloop_public
     scripts:

@@ -1,7 +1,9 @@
 // Web stand-in for revenuecat.native.ts. On the web, Plus is sold through Stripe Checkout
 // (see subscriptions.ts), so RevenueCat is never loaded here.
+import type { Trial } from './trial';
+
 export type Plan = 'free' | 'plus' | 'annual';
-export type StorePackage = { plan: 'plus' | 'annual'; priceString: string; pkg: unknown };
+export type StorePackage = { plan: 'plus' | 'annual'; priceString: string; price: number; trial?: Trial; pkg: unknown };
 
 export const ENTITLEMENT = 'plus';
 export const rcAvailable = false;

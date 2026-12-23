@@ -3,6 +3,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Linking, ScrollView, View, useWindowDimensions } from 'react-native';
 import { EsimBanner } from '@/components/ui/EsimBanner';
+import { LightSkyPanel } from '@/components/ui/LightSkyPanel';
+import { SpareTimeCard } from '@/components/ui/SpareTimeCard';
+import { featureOffered } from '@/services/subscriptions';
 import { AFFILIATE_NOTE, bookingLinks, stopLinks, trackAffiliateClick } from '@/services/affiliates';
 import { confirm } from '@/components/ui/confirm';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -25,13 +28,13 @@ import { tripDateLabel } from '@/components/ui/TripCard';
 
 export default function TripScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { trips, profile, saved, addStop, removeStop, moveStop, setStopStatus, saveTrip, deleteTrip, toggleSave, dismiss } = useStore();
+  const { trips, profile, saved, addStop, addStops, removeStop, moveStop, setStopStatus, saveTrip, deleteTrip, toggleSave, dismiss } = useStore();
   const trip = trips.find((t) => t.id === id);
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const toast = useToast();
 
-  const [tab, setTab] = useState<'discover' | 'itinerary'>('discover');
+  const [tab, setTab] = useState<'discover' | 'itinerary' | 'light'>('discover');
   const [list, setList] = useState<Discovery[] | null>(null);
   const [aiSource, setAiSource] = useState<'ai' | 'map-data'>('map-data');
   const [err, setErr] = useState<string | null>(null);
@@ -79,6 +82,12 @@ export default function TripScreen() {
   async function onAdd(d: Discovery) {
     setRouting(true);
     try { await addStop(trip!, d); toast.show(`${d.name} added · route updated`); }
+    finally { setRouting(false); }
+  }
+
+  async function onAddMany(picks: Discovery[]) {
+    setRouting(true);
+    try { await addStops(trip!, picks); toast.show(`${picks.length === 1 ? '1 stop' : `${picks.length} stops`} added · route updated`); }
     finally { setRouting(false); }
   }
 
@@ -157,9 +166,9 @@ export default function TripScreen() {
 
           <View style={{ backgroundColor: color.white, paddingHorizontal: space.xl, paddingVertical: space.md }}>
             <View style={{ flexDirection: 'row', backgroundColor: color.cream, borderRadius: radius.pill, padding: 4 }}>
-              {(['discover', 'itinerary'] as const).map((k) => (
+              {(['discover', 'itinerary', ...(featureOffered('light_planner') ? ['light' as const] : [])] as const).map((k) => (
                 <Press key={k} onPress={() => setTab(k)} accessibilityRole="tab" accessibilityState={{ selected: tab === k }} style={{ flex: 1, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: tab === k ? color.ocean : 'transparent' }}>
-                  <T v="label" numberOfLines={1} c={tab === k ? color.white : color.charcoal}>{k === 'discover' ? `Discoveries${list ? ` · ${shown.length}` : ''}` : `Itinerary · ${activeStops.length}`}</T>
+                  <T v="label" numberOfLines={1} c={tab === k ? color.white : color.charcoal}>{k === 'discover' ? `Places${list ? ` · ${shown.length}` : ''}` : k === 'itinerary' ? `Itinerary · ${activeStops.length}` : 'Light & sky'}</T>
                 </Press>
               ))}
             </View>
@@ -177,6 +186,7 @@ export default function TripScreen() {
                 <T v="micro" c={color.inkSoft}>Real places from OpenStreetMap and Wikipedia{trip.route ? ` within ${fmtDetour(trip.maxDetourKm)} of your route` : ''}. Reasons:</T>
                 <SourceTag source={aiSource} />
               </View> : null}
+              {featureOffered('spare_time') && list && !busy && !err && shown.length && trip.status !== 'completed' ? <SpareTimeCard trip={trip} places={shown} onAdd={onAddMany} /> : null}
               {busy ? (
                 <View style={{ paddingHorizontal: space.xl, gap: space.lg }}>
                   <T v="small" c={color.inkSoft}>Searching OpenStreetMap and Wikipedia along your route…</T>
@@ -201,6 +211,8 @@ export default function TripScreen() {
                 </View>
               )}
             </View>
+          ) : tab === 'light' ? (
+            <LightSkyPanel trip={trip} />
           ) : (
             <Itinerary trip={trip}
               onMove={(sid, dir) => { setRouting(true); moveStop(trip, sid, dir).finally(() => setRouting(false)); }}

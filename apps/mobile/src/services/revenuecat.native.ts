@@ -3,13 +3,15 @@
 // RevenueCat dashboard setup this code expects:
 //   Entitlement  "plus"
 //   Offering     the current offering, with a Monthly package ($rc_monthly) and an Annual package ($rc_annual)
-//   Products     detourloop_monthly ($2.29) / detourloop_annual ($24) in App Store Connect
+//   Products     detourloop_monthly ($2.99) / detourloop_annual ($19.99, 7-day free trial) in both stores
 import { Platform } from 'react-native';
-import Purchases, { LOG_LEVEL, type CustomerInfo, type PurchasesPackage } from 'react-native-purchases';
+import Purchases, { LOG_LEVEL, type CustomerInfo, type PurchasesPackage, type PurchasesStoreProduct } from 'react-native-purchases';
 import { config } from './config';
+import { toTrial, type Trial } from './trial';
 
 export type Plan = 'free' | 'plus' | 'annual';
-export type StorePackage = { plan: 'plus' | 'annual'; priceString: string; pkg: PurchasesPackage };
+/** `price` is what renews, in the local currency; `trial` is set only when this account would really get one. */
+export type StorePackage = { plan: 'plus' | 'annual'; priceString: string; price: number; trial?: Trial; pkg: PurchasesPackage };
 
 export const ENTITLEMENT = 'plus';
 const apiKey = Platform.OS === 'ios' ? config.revenueCatIosKey : config.revenueCatAndroidKey;
@@ -49,6 +51,25 @@ export async function rcPlan(): Promise<Plan | null> {
   try { return planFromInfo(await Purchases.getCustomerInfo()); } catch { return null; }
 }
 
+/** The free trial this account would get, or undefined. Never promise one the store won't give. */
+async function freeTrial(p: PurchasesStoreProduct): Promise<Trial | undefined> {
+  if (Platform.OS === 'android') {
+    // Google only returns offers this account can still use.
+    const period = p.defaultOption?.freePhase?.billingPeriod;
+    return toTrial(period?.unit, period?.value);
+  }
+  const intro = p.introPrice;
+  if (!intro || intro.price !== 0) return undefined;
+  try {
+    // Apple returns the offer to everyone, so ask whether this account has already used it.
+    const r = await Purchases.checkTrialOrIntroductoryPriceEligibility([p.identifier]);
+    if (r[p.identifier]?.status !== Purchases.INTRO_ELIGIBILITY_STATUS.INTRO_ELIGIBILITY_STATUS_ELIGIBLE) return undefined;
+  } catch {
+    return undefined;
+  }
+  return toTrial(intro.periodUnit, intro.periodNumberOfUnits * intro.cycles);
+}
+
 /** Packages from the current offering, with the store's localised prices. */
 export async function rcPackages(): Promise<StorePackage[]> {
   if (!configured) return [];
@@ -56,8 +77,11 @@ export async function rcPackages(): Promise<StorePackage[]> {
   const cur = o.current;
   if (!cur) return [];
   const out: StorePackage[] = [];
-  if (cur.annual) out.push({ plan: 'annual', priceString: cur.annual.product.priceString, pkg: cur.annual });
-  if (cur.monthly) out.push({ plan: 'plus', priceString: cur.monthly.product.priceString, pkg: cur.monthly });
+  for (const [plan, pkg] of [['annual', cur.annual], ['plus', cur.monthly]] as const) {
+    if (!pkg) continue;
+    const full = pkg.product.defaultOption?.fullPricePhase?.price.amountMicros; // Google Play only
+    out.push({ plan, priceString: pkg.product.priceString, price: full ? full / 1e6 : pkg.product.price, trial: await freeTrial(pkg.product), pkg });
+  }
   return out;
 }
 
