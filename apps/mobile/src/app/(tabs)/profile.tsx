@@ -68,6 +68,17 @@ export default function ProfileScreen() {
     }
   }
 
+  // Sends the app's web page rather than a store link, so it works for whichever phone the friend has.
+  async function shareApp() {
+    const message = 'DetourLoop finds real places worth a stop along your route.';
+    try {
+      // iOS takes the link as its own field (so it shows a preview); Android only reads the message.
+      await Share.share(Platform.OS === 'ios' ? { message, url: links.home } : { message: `${message} ${links.home}`, title: 'DetourLoop' });
+    } catch {
+      toast.show('Could not open sharing');
+    }
+  }
+
   function saveName() {
     update({ displayName: name.trim() });
     setPick(null);
@@ -159,6 +170,7 @@ export default function ProfileScreen() {
           <Row icon="reader-outline" label="Terms of use" onPress={() => Linking.openURL(links.terms)} />
           <Row icon="help-circle-outline" label="Help and contact" onPress={() => Linking.openURL(links.support)} />
           {Platform.OS !== 'web' ? <Row icon="star-outline" label="Rate DetourLoop" onPress={() => openStoreReviewPage().catch(() => {})} /> : null}
+          <Row icon="share-social-outline" label="Share DetourLoop" onPress={shareApp} />
         </Group>
 
         <Group>

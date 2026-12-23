@@ -22,6 +22,8 @@ export const config = {
 /** Public pages (Support, Privacy, Terms). Static pages on studio-vektor.com; source in detour/site/. */
 const SITE = (process.env.EXPO_PUBLIC_SITE_URL?.trim() || 'https://studio-vektor.com/detourloop').replace(/\/$/, '');
 export const links = {
+  /** The app's public page, with the store links. Used by "Share DetourLoop". */
+  home: `${SITE}/`,
   support: `${SITE}/`,
   privacy: `${SITE}/privacy.html`,
   terms: `${SITE}/terms.html`,
